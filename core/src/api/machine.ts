@@ -2,6 +2,7 @@
 // panel. Live data only.
 
 import { Hono } from 'hono';
+import { cors } from 'hono/cors';
 import { z } from 'zod';
 import { checkMachineToken } from '../auth';
 import { makeCtx, type Ctx } from '../ctx';
@@ -30,6 +31,9 @@ export function machineRouter(): Hono<{ Bindings: Env; Variables: Vars }> {
     c.set('ctx', ctx);
     await next();
   });
+
+  // The service worker renews a push subscription from the web app's origin.
+  app.use('/push/*', cors({ origin: '*', allowMethods: ['POST', 'OPTIONS'], allowHeaders: ['content-type'] }));
 
   app.get('/health', c => c.json({ ok: true }));
 

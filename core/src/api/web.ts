@@ -178,7 +178,8 @@ export function apiRouter(source: Source): Hono<{ Bindings: Env; Variables: Vars
     if (!u) return c.json({ error: 'There is no such unit.' }, 404);
     const board = ctx.reg.board(u.id);
     if (!board) return c.json({ widgets: [{ kind: 'note', title: u.name, text: 'This unit has no board yet.' }] });
-    return c.json(await board(baseCtx(ctx, u.id)));
+    const b = await board(baseCtx(ctx, u.id));
+    return c.json(Array.isArray(b) ? { widgets: b } : b);
   });
   app.get('/forms', async c => {
     const ctx = c.var.ctx;

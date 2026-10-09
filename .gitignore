@@ -9,3 +9,4 @@ public/
 .DS_Store
 coverage/
 worker-configuration.d.ts
+backups/

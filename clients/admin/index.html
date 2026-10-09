@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Life Office Admin</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#15181D">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="/"><b>Life Office</b><span>Admin</span></a>
+  <a class="bar-prob" id="bar-prob" href="#problems" hidden><span class="bp-n"></span><span class="bp-t">problems</span></a>
+  <div class="seg" role="group" aria-label="Data source">
+    <button type="button" data-mode="live" aria-pressed="true">Live</button>
+    <button type="button" data-mode="demo" aria-pressed="false">Demo</button>
+  </div>
+</header>
+<div class="band" id="band" hidden>DEMO · sandbox data · nothing here touches your live settings</div>
+<div class="page">
+  <div class="shell">
+    <nav class="nav" aria-label="Admin sections">
+      <a class="nl" href="#setup" data-nav="setup">Setup <span class="cnt warn" id="c-setup"></span></a>
+      <a class="nl" href="#agents" data-nav="agents">Agents and models <span class="cnt warn" id="c-agents"></span></a>
+      <a class="nl" href="#models" data-nav="models">Models</a>
+      <a class="nl" href="#units" data-nav="units">Units</a>
+      <a class="nl" href="#office" data-nav="office">Office</a>
+      <a class="nl" href="#spending" data-nav="spending">Spending</a>
+      <a class="nl" href="#notify" data-nav="notify">Notifications</a>
+      <a class="nl" href="#access" data-nav="access">Access</a>
+      <a class="nl" href="#problems" data-nav="problems">Problems <span class="cnt bad" id="c-problems"></span></a>
+      <a class="nl" href="#data" data-nav="data">Data</a>
+    </nav>
+    <main id="main"><p class="loading">Loading…</p></main>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="scrim" id="scrim" hidden></div>
+<div class="dialog" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t" hidden></div>
+<script type="module" src="/admin/admin.js"></script>
+</body>
+</html>

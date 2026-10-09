@@ -156,6 +156,8 @@ export async function adminStatus(ctx: Ctx, identity: string | null) {
   return {
     identity,
     source: ctx.source,
+    /** Every model call goes to the fake provider (demo, or local development). */
+    fake: ctx.fake,
     runner: { online: runner.online, last_heartbeat: iso(runner.last), limited_until: iso(runner.limitedUntil) },
     spend: { today_usd: await spentToday(ctx), month_usd: monthSpend?.s ?? 0, cap_usd: await capUsd(ctx) },
     problems_open: (await first<{ n: number }>(ctx, 'SELECT COUNT(*) AS n FROM problems WHERE resolved_at IS NULL'))?.n ?? 0,

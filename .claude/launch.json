@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "life-office-web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["wrangler", "dev", "-c", "wrangler.jsonc", "--port", "8787"],
+      "port": 8787
+    },
+    {
+      "name": "life-office-machine",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["wrangler", "dev", "-c", "wrangler.machine.jsonc", "--port", "8788"],
+      "port": 8788
+    }
+  ]
+}

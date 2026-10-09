@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Life Office</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#15181D">
+<link rel="icon" href="/icons/icon-192.png">
+<style>
+  /* The plain client is deliberately unstyled: lists, forms and buttons. */
+  body { font-family: system-ui, "Noto Sans Thai", sans-serif; margin: 0 auto; padding: 12px 16px 48px; max-width: 1100px; line-height: 1.45; }
+  #demo-label { background: #c80; color: #000; font-weight: bold; padding: 4px 8px; }
+  #demo-label[hidden] { display: none; }
+  section { border-top: 1px solid #999; margin-top: 18px; padding-top: 6px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border-bottom: 1px solid #ddd; padding: 3px 6px; text-align: left; vertical-align: top; }
+  .err { color: #b00; }
+  .muted { color: #666; }
+  .mail { border: 1px solid #ccc; margin: 6px 0; padding: 6px; }
+  .fld { display: block; margin: 4px 0; }
+  .fld input:not([type=checkbox]), .fld select, .fld textarea { display: block; width: 100%; max-width: 480px; box-sizing: border-box; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; }
+  .wide { overflow-x: auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Life Office <span id="demo-label" hidden>DEMO</span></h1>
+  <p>
+    <label>Mode <select id="mode"><option value="live">Live</option><option value="demo">Demo (sandbox)</option></select></label>
+    · <a href="/admin/">Admin panel</a> (settings, models, tokens)
+    · <button id="push-btn" type="button">Get pushes on this device</button>
+    <span id="who" class="muted"></span>
+  </p>
+  <p id="status" class="err" role="status"></p>
+</header>
+<main id="app">Loading…</main>
+<script type="module" src="/plain.js"></script>
+</body>
+</html>

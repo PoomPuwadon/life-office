@@ -1,6 +1,6 @@
 # Life Office: build plan
 
-Status: **approved 10 Oct 2026.** Phase 1 in progress. The spec is
+Status: **approved 10 Oct 2026.** Phase 1 built and waiting for your check. The spec is
 `docs/SPEC.md`; section numbers below (§) refer to it.
 
 Contents: 1 shape of the system, 2 what I checked already, 3 folder layout,

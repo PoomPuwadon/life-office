@@ -103,18 +103,20 @@ me.
 
 ## Status
 
-- Current phase: **1 (core), in progress.** Plan approved 10 Oct 2026
-  (`docs/PLAN.md`; agreed spec changes in its §14 win over the spec).
-- Done: core, schema, engine, jobs, providers (API and fake), spend cap,
-  problems, notices, push, settings, models, streaks, memory, demo, auth,
-  web and machine APIs, HQ (routing, brief), `_template`, Education and
-  Extracurricular shells. Type check is clean.
-- Blocked: the test runner cannot load files from a path containing `#`.
-  I am renaming the folder; tests had not run yet.
-- Next: run and fix tests (`core/test/trip.test.ts` first, then jobs,
-  routing/brief, streaks, demo, api), then the plain client, the admin panel
-  (`clients/admin/`, design in `docs/admin-panel-mockup.html`), the PWA and
-  push, README, runner/ and bridge/ CLAUDE.md stubs, then a local run.
+- Current phase: **1 (core) built, waiting for my check.** Plan approved 10
+  Oct 2026 (`docs/PLAN.md`; agreed spec changes in its §14 win over the spec).
+- Done: core (engine, jobs, providers with API path and fake, spend cap,
+  problems, notices, push, settings, models, streaks, memory, demo, auth, web
+  and machine APIs), HQ (routing, brief), `_template`, Education and
+  Extracurricular shells, plain client (`/`), admin panel (`/admin/`),
+  installable app and push, README. 31 tests pass; type check clean.
+- Checked locally: mail makes its real trip with real queue delays (within
+  about 0.1 s), an agent is called from rest, walks back and starts only on
+  arrival; a throwaway copy of `_template` appeared everywhere and vanished
+  cleanly when deleted.
+- Open question for me: `@cloudflare/vitest-pool-workers` is deprecated and
+  renamed `@cloudflare/vitest-plugin`; switching counts as a dependency change.
+- Next after my check: phase 2 (Finance).
 - Cloudflare account not set up yet: Access and queue-lateness checks happen
   before the first deploy.
 - Undecided, do not build:

@@ -1,0 +1,7 @@
+# Copy to .dev.vars for local development. .dev.vars is never committed.
+# Skip the Cloudflare Access check (local only).
+DEV_NO_AUTH=1
+# Every model call goes to the fake provider, so local runs never cost money.
+FAKE_PROVIDER=1
+# Where the machine Worker runs locally (npm run dev:machine).
+MACHINE_URL=http://localhost:8788

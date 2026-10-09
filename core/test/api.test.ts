@@ -34,6 +34,12 @@ describe('web API', () => {
     expect(body.spend).toMatchObject({ cap_usd: null, capped: true });
   });
 
+  it('serves each unit’s board as widgets', async () => {
+    const board = await api('/api/units/sample/board');
+    expect(board.body.widgets[0]).toMatchObject({ kind: 'number', title: 'Sessions' });
+    expect((await api('/api/units/education/board')).body.widgets[0].kind).toBe('note');
+  });
+
   it('takes my mail into my outgoing pile and refuses unknown trays', async () => {
     const ok = await api('/api/mail', { method: 'POST', json: { to: 'unit:education', subject: 'Hello', body: 'Test' } });
     expect(ok.status).toBe(201);
