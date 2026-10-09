@@ -7,7 +7,7 @@ import { kickAt } from './ctx';
 import { all, getState, run, setState, Tx } from './db';
 import { createJob } from './jobs/create';
 import { createMail } from './mail';
-import { agentProviders, listModels } from './providers/models';
+import { agentProviders, listModels, setAgentProviders } from './providers/models';
 import { CHIEF_TRAY, HQ, MY_TRAY } from './registry';
 import { getGlobal, putSetting, GLOBAL } from './settings';
 import { forgetSync, ensureSynced } from './sync';
@@ -58,7 +58,7 @@ async function seed(ctx: Ctx): Promise<void> {
     const list = await agentProviders(ctx, agent.id);
     if (list.some(e => e.model)) continue;
     const m = models.find(x => (!agent.needs.includes('images') || x.images) && (!agent.needs.includes('tools') || x.tools));
-    if (m) await putSetting(ctx, { scope: `agent:${agent.id}`, key: 'providers', value: [{ provider: m.provider, model: m.model }] });
+    if (m) await setAgentProviders(ctx, agent.id, [{ provider: m.provider, model: m.model }]);
   }
 }
 

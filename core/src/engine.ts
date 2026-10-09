@@ -320,7 +320,7 @@ async function jobDone(ctx: Ctx, jobId: string): Promise<void> {
       if (m && m.status !== 'handled') {
         const files = (await all<{ file_id: string }>(ctx, 'SELECT file_id FROM mail_files WHERE mail_id = ?', m.id)).map(f => f.file_id);
         markHandledIn(tx, m, null, files);
-        if (ctx.source === 'demo' && m.from_tray === MY_TRAY && job.type === 'handle_mail') tx.onCommit(() => demoReply(ctx, job, m));
+        if (ctx.source === 'demo' && job.type === 'handle_mail') tx.onCommit(() => demoReply(ctx, job, m));
       }
     }
   } else {
@@ -360,6 +360,8 @@ async function nextOrRest(tx: Tx, ctx: Ctx, a: AgentDb, finished: string): Promi
 
 /** In demo mode, what I send gets a canned reply. */
 async function demoReply(ctx: Ctx, job: JobDb, m: MailDb): Promise<void> {
+  const mine = await first(ctx, 'SELECT id FROM mail WHERE thread_id = ? AND from_tray = ?', m.thread_id, MY_TRAY);
+  if (!mine) return;
   const replied = await first(ctx, 'SELECT id FROM mail WHERE thread_id = ? AND to_tray = ? AND created_at >= ?', m.thread_id, MY_TRAY, m.created_at);
   if (replied) return;
   await createMail(ctx, {

@@ -6,8 +6,6 @@ import { putSetting, GLOBAL } from '../src/settings';
 import { setAgentProviders } from '../src/providers/models';
 import { Harness } from './harness';
 
-const seconds = (h: Harness, from: number) => (h.t - from) / 1000;
-
 async function mailRow(h: Harness, id: string) {
   return first<{ status: string; picked_up_at: number | null; delivered_at: number | null; handled_at: number | null; carrier_id: string | null }>(h.ctx, 'SELECT * FROM mail WHERE id = ?', id);
 }
@@ -27,10 +25,10 @@ describe('mail travels only by carrier, with a real delay', () => {
     await h.run(4000);
     const picked = await mailRow(h, id);
     expect(picked!.status).toBe('in_transit');
-    expect(seconds(h, start)).toBeCloseTo(4, 0);
+    expect((picked!.picked_up_at! - start) / 1000).toBeCloseTo(4, 0);
 
-    // Not delivered before the leg to the unit ends (12 s).
-    await h.run(11_000);
+    // Not delivered before the leg to the unit ends (12 s after pickup, at 16 s).
+    await h.run(10_000);
     expect((await mailRow(h, id))!.status).toBe('in_transit');
     await h.run(1500);
     const delivered = await mailRow(h, id);
@@ -50,7 +48,7 @@ describe('mail travels only by carrier, with a real delay', () => {
     expect(called.length).toBe(1);
     expect(called[0].parsed.agent).toBe('education.clerk');
     expect(['lounge', 'gym']).toContain(called[0].parsed.place);
-    const calledAt = h.t;
+    const calledAt = called[0].at;
     expect((await h.events('job.started')).length).toBe(0); // still walking
 
     await h.run(9_000);

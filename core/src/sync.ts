@@ -5,16 +5,13 @@ import type { Ctx } from './ctx';
 import { all, getState, setState, Tx } from './db';
 import { numberSetting } from './settings';
 
-const synced = new Map<string, string>();
-
+/** One indexed read per request; a database that was reset or restored is re-synced at once. */
 export async function ensureSynced(ctx: Ctx): Promise<void> {
-  if (synced.get(ctx.source) === ctx.reg.hash) return;
   if ((await getState(ctx, 'registry_hash')) !== ctx.reg.hash) await syncRegistry(ctx);
-  synced.set(ctx.source, ctx.reg.hash);
 }
 
-/** Forget the per-isolate memo (tests reset databases between runs). */
-export function forgetSync(): void { synced.clear(); }
+/** Kept for callers that reset a database; syncing no longer caches anything. */
+export function forgetSync(): void {}
 
 export async function syncRegistry(ctx: Ctx): Promise<void> {
   const reg = ctx.reg;
