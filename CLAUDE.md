@@ -1,0 +1,125 @@
+# Life Office
+
+A personal, single-user app where agents grouped into departments manage parts
+of my life. I see it as a building, but the look is swappable, so the core
+knows nothing about how it is drawn.
+
+The full spec is `docs/SPEC.md`. Read the section you are about to change
+before you change behaviour. If this file and the spec disagree, stop and ask
+me.
+
+## Rules that never change
+
+- **The core is headless.** Core code never uses words for how things look:
+  room, floor, elevator, robot, building, coordinates. Its nouns are unit,
+  agent, place, location, mail, tray, carrier, record, setting, memory, job,
+  streak, event. Supporting terms such as form, action, badge, XP, level,
+  provider and schedule are fine.
+- **Departments are folders.** Each one lives in `departments/<id>/`. Core
+  code never names or imports a specific department. A department never
+  imports another department; it reads another's shared records only through
+  the core. Adding or deleting a folder needs no change to other code.
+- **Themes are clients.** A theme reads state and events and sends my actions
+  through the API. Inside a theme, keep the scene, the data client and the
+  panels separate, and never call the API from the scene.
+- **Mail travels only by carriers,** and the trip is real with a short delay.
+  Mail waits in the sender's tray, and is in the destination tray only when
+  the carrier arrives.
+- **Agents are working or resting,** nothing else. An agent with nothing to do
+  goes to a rest place (the lounge or the gym) at once. Whenever a job is
+  created for it (delivered mail, a schedule, a new input), it is called over
+  the announcement system, walks back, and starts only on arrival.
+- **Waits use queue delays or alarms,** never a sleeping request.
+- **Models are per agent.** Never hardcode a provider or model in the core.
+  Claude agents default to my PC first, then the API.
+- **The local runner can only use the core's tools.** Never let a job run
+  commands or touch files on my PC.
+- **Demo mode is a separate sandbox,** always labelled DEMO. It never reads or
+  writes live data.
+- **Every change emits an event.**
+- **Two kinds of access.** The web app sits behind the login. The phone
+  bridge, slip upload, runner and MCP endpoint use their own tokens.
+- **My personal values are never typed into code.** Budgets, goals and
+  targets come from settings.
+- **Time is Asia/Bangkok** for anything daily, weekly or monthly. Text may be
+  Thai.
+- **Cost rule:** everything is free except the Cloudflare paid plan and model
+  API calls. Ask me before adding anything else that costs money.
+- **Tests use the fake provider** and make no paid calls.
+- **Secrets are never committed.**
+- **Never reuse code from `life-office-sketch.html`.** It is a visual
+  reference only.
+
+## How to work with me
+
+- Plan first for anything bigger than a small fix. Show me schema or API
+  changes before you write them.
+- When I ask to change a department, touch only that department's folder,
+  apart from regenerating the registry and adding its own migration. If the
+  change needs any other edit, stop and tell me why.
+- Dependencies are approved in the plan. Ask before adding one later.
+- Stop at the end of each phase for my check. In the theme phase, stop after
+  each step.
+- Check an unverified assumption before building on it (the spec lists them),
+  and tell me what you found.
+- Do not build anything listed under "Undecided".
+
+## Keeping these notes useful
+
+- Keep this file under 200 lines. It loads in every session.
+- Each department folder has its own `CLAUDE.md` with that department's job,
+  inputs, records, settings, streaks, how to test it, and what is decided or
+  undecided. Put
+  department detail there, not here. Update it whenever the department
+  changes.
+- `runner/`, `bridge/` and each theme folder have their own `CLAUDE.md` too.
+
+## Layout
+
+- `core/src/` headless core: `engine.ts` (only writer of carriers, trips,
+  agents, mail status), `jobs/`, `providers/`, `mail.ts`, `data.ts` (records,
+  memory, files), `settings.ts`, `streaks.ts`, `notify.ts`, `cron.ts`,
+  `demo.ts`, `auth.ts`, `api/` (web and machine routes), `contract.ts` (what a
+  unit folder implements, imported as `@life/core`).
+- `core/migrations/` core schema. `core/test/` tests, harness and the
+  test-only `fixtures/departments/sample` unit.
+- `hq/` chief of staff. `departments/<id>/` units; `_template` is copied for
+  new ones.
+- `config/places.yaml` rest places; `config/models.yaml` starting model list.
+- `scripts/gen-registry.ts` builds `generated/` (registry, migrations).
+- `clients/` plain client, admin panel, PWA (in progress). `docs/` spec, plan,
+  sketch and admin mockup (design references only).
+- Two Workers from one codebase: `wrangler.jsonc` (web, behind Access) and
+  `wrangler.machine.jsonc` (machine tokens).
+
+## Commands
+
+- `npm run gen` regenerate the registry after changing a unit folder.
+- `npm test` all tests (fake provider, no paid calls).
+- `npm run typecheck`.
+- `npm run dev` build, migrate locally and run both Workers.
+- `npm run migrate:local` / `npm run migrate:remote`.
+- `npm run deploy` (needs the Cloudflare account; see README).
+
+## Status
+
+- Current phase: **1 (core), in progress.** Plan approved 10 Oct 2026
+  (`docs/PLAN.md`; agreed spec changes in its §14 win over the spec).
+- Done: core, schema, engine, jobs, providers (API and fake), spend cap,
+  problems, notices, push, settings, models, streaks, memory, demo, auth,
+  web and machine APIs, HQ (routing, brief), `_template`, Education and
+  Extracurricular shells. Type check is clean.
+- Blocked: the test runner cannot load files from a path containing `#`.
+  I am renaming the folder; tests had not run yet.
+- Next: run and fix tests (`core/test/trip.test.ts` first, then jobs,
+  routing/brief, streaks, demo, api), then the plain client, the admin panel
+  (`clients/admin/`, design in `docs/admin-panel-mockup.html`), the PWA and
+  push, README, runner/ and bridge/ CLAUDE.md stubs, then a local run.
+- Cloudflare account not set up yet: Access and queue-lateness checks happen
+  before the first deploy.
+- Undecided, do not build:
+  - Whether the fitness coach plans workouts itself, and whether it writes
+    them into Lyfta. Read-only until I decide.
+  - Everything Education does beyond storing mail, including whether it
+    schedules study time.
+  - Everything Extracurricular does beyond storing mail.

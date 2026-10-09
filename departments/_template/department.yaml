@@ -1,0 +1,24 @@
+# Copy this folder to departments/<id>/ and change the id to match the folder
+# name (lower case letters, digits and _). Nothing outside the folder changes.
+id: change_me
+name: New unit
+color: "#8A94A6"
+# The chief of staff routes mail by this description. Say what the unit handles.
+description: Describe what this unit looks after.
+# Set to another unit's id to group this unit under it (like Health).
+parent: null
+# Which agent in agents/ takes mail delivered to this unit's tray.
+mail_agent: clerk
+# Record types other units may read through the core.
+shares: []
+# Machine input sources this unit handles, e.g. [health] for POST /ingest/health.
+inputs: []
+# Jobs started on a timetable (Bangkok time). Use at_setting to read the time from a setting.
+#   - { job: evening_batch, at_setting: batch_time }
+#   - { job: weekly_review, at: "18:00", on: sun }
+schedule: []
+# Urgency of each kind of mail this unit sends (low, normal, urgent).
+# push: routine adds it to the twice-daily summary push.
+mail_kinds:
+  brief_line: { urgency: low }
+  default: { urgency: normal }

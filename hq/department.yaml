@@ -1,0 +1,13 @@
+id: hq
+name: HQ
+color: "#F2A93B"
+description: Where everything is sent. The chief of staff routes mail sent to the office and compiles the daily brief.
+parent: null
+mail_agent: chief
+shares: []
+inputs: []
+schedule: []
+mail_kinds:
+  daily_brief: { urgency: normal, push: routine }
+  routing_question: { urgency: normal }
+  default: { urgency: normal }

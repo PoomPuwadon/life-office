@@ -1,0 +1,41 @@
+{
+  "name": "life-office",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "A personal office of agents, grouped into departments, that look after parts of my life.",
+  "scripts": {
+    "gen": "node scripts/gen-registry.ts",
+    "types": "wrangler types -c wrangler.jsonc --include-env=false",
+    "build:clients": "node scripts/build-clients.ts",
+    "build": "npm run gen && npm run build:clients",
+    "migrate:local": "npm run gen && node scripts/migrate.ts --local",
+    "migrate:remote": "npm run gen && node scripts/migrate.ts --remote",
+    "dev": "npm run build && npm run migrate:local && wrangler dev -c wrangler.jsonc -c wrangler.machine.jsonc",
+    "test": "npm run gen && vitest run",
+    "typecheck": "npm run gen && npm run types && tsc --noEmit -p tsconfig.json",
+    "deploy": "npm run build && npm run migrate:remote && wrangler deploy -c wrangler.jsonc && wrangler deploy -c wrangler.machine.jsonc",
+    "export": "node scripts/export.ts"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.78",
+    "@ai-sdk/google": "^4.0.93",
+    "@ai-sdk/openai": "^4.0.91",
+    "@block65/webcrypto-web-push": "^2.0.0",
+    "@openrouter/ai-sdk-provider": "^3.1.0",
+    "ai": "^7.0.137",
+    "hono": "^4.13.13",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "^0.23.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.11",
+    "wrangler": "^4.149.0",
+    "yaml": "^2.9.1"
+  }
+}

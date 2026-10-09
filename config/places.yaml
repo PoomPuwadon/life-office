@@ -1,0 +1,14 @@
+# Places that are not a unit's home. Each unit with an agent gets a home place
+# of its own (`unit:<id>`) automatically. Add a rest place with one line.
+- id: hq
+  label: HQ
+  kind: hq
+- id: archive
+  label: Knowledge and history
+  kind: archive
+- id: lounge
+  label: Lounge
+  kind: rest
+- id: gym
+  label: Gym
+  kind: rest

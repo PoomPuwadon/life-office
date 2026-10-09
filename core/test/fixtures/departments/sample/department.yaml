@@ -1,0 +1,16 @@
+# A unit that exists only in tests: it exercises forms, actions, settings,
+# streaks, shared records and model calls without touching real departments.
+id: sample
+name: Sample
+color: "#7FB069"
+description: Practice sessions, the sample hobby and its weekly target.
+parent: null
+mail_agent: helper
+shares: [session]
+inputs: [sample]
+schedule: []
+mail_kinds:
+  question: { urgency: normal }
+  alarm: { urgency: urgent }
+  brief_line: { urgency: low }
+  default: { urgency: normal }

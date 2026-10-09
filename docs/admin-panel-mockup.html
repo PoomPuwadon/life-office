@@ -1,0 +1,1192 @@
+<title>Life Office Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
+<style>
+/* Layout: a sticky top bar over a two-column shell, section nav beside one working column. On phones the nav becomes a scrolling strip. Dark first, in the office's heads-up look; a light palette for daylight. */
+:root{
+  color-scheme:dark;
+  --bg:#0C0E11; --surface:#15181D; --surface-2:#1E2228; --line:#2D333C; --ink:#F1F3F5; --muted:#98A1AD;
+  --accent:#F2A93B; --accent-2:#DB9124; --accent-ink:#241600; --accent-text:#F2A93B;
+  --ok:#4CCB92; --ok-bg:#12291F; --warn:#FFB65C; --warn-bg:#3A2A12; --bad:#FF6B4A; --bad-bg:#3A1A14; --rest:#6FE3E0; --rest-bg:#10292B;
+  --u-hq:#F2A93B; --u-fin:#35C28D; --u-hea:#F47C8F; --u-edu:#5B9BFF; --u-ext:#B48CFF;
+  --focus:#6FE3E0; --shadow:0 12px 32px rgba(0,0,0,.5); --scrim:rgba(0,0,0,.6);
+  --f-label:"Chakra Petch","IBM Plex Sans Thai",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans Thai","Noto Sans Thai",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --t-xs:11px; --t-sm:13px; --t-md:15px; --t-lg:18px; --t-xl:26px;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    color-scheme:light;
+    --bg:#EDEFF2; --surface:#FFFFFF; --surface-2:#F4F5F7; --line:#D6DAE0; --ink:#14171B; --muted:#5A6370;
+    --accent:#F2A93B; --accent-2:#E39A2C; --accent-ink:#241600; --accent-text:#94570A;
+    --ok:#1C845A; --ok-bg:#E0F3E9; --warn:#9C5A00; --warn-bg:#FCEFD9; --bad:#BF3518; --bad-bg:#FBE4DD; --rest:#0D7672; --rest-bg:#DDF4F3;
+    --u-hq:#C47D0E; --u-fin:#1E9A69; --u-hea:#D4506A; --u-edu:#2F6BDB; --u-ext:#8155E0;
+    --focus:#0D7672; --shadow:0 10px 28px rgba(20,23,27,.14); --scrim:rgba(20,23,27,.4);
+  }
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#EDEFF2; --surface:#FFFFFF; --surface-2:#F4F5F7; --line:#D6DAE0; --ink:#14171B; --muted:#5A6370;
+  --accent:#F2A93B; --accent-2:#E39A2C; --accent-ink:#241600; --accent-text:#94570A;
+  --ok:#1C845A; --ok-bg:#E0F3E9; --warn:#9C5A00; --warn-bg:#FCEFD9; --bad:#BF3518; --bad-bg:#FBE4DD; --rest:#0D7672; --rest-bg:#DDF4F3;
+  --u-hq:#C47D0E; --u-fin:#1E9A69; --u-hea:#D4506A; --u-edu:#2F6BDB; --u-ext:#8155E0;
+  --focus:#0D7672; --shadow:0 10px 28px rgba(20,23,27,.14); --scrim:rgba(20,23,27,.4);
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 var(--t-md)/1.55 var(--f-body);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ol,ul,dl,dd,figure{margin:0}
+ol,ul{padding:0;list-style:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.mono{font-family:var(--f-mono);font-size:.88em;overflow-wrap:anywhere}
+.muted{color:var(--muted)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+
+/* ---------- top bar ---------- */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;margin-right:auto;min-width:0}
+.brand b{font:700 15px/1 var(--f-label);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.brand span{font:600 var(--t-xs)/1 var(--f-label);letter-spacing:.14em;text-transform:uppercase;color:var(--accent-text);border:1px solid currentColor;border-radius:4px;padding:3px 6px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--surface-2);flex:none}
+.seg button{border:0;background:none;padding:7px 11px;font:600 var(--t-xs)/1 var(--f-label);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.seg #m-demo[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.bar-prob{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font:600 var(--t-xs)/1 var(--f-label);letter-spacing:.1em;text-transform:uppercase;color:var(--bad);background:var(--bad-bg);border-radius:6px;padding:7px 9px;white-space:nowrap;flex:none}
+.bar-prob[hidden]{display:none}
+@media (max-width:480px){ .bar-prob .bp-t{display:none} }
+@media (max-width:400px){ .brand span{display:none} }
+.band{background:repeating-linear-gradient(-45deg,var(--accent) 0 12px,var(--accent-2) 12px 24px);color:var(--accent-ink);font:700 var(--t-xs)/1.3 var(--f-label);letter-spacing:.14em;text-transform:uppercase;padding:8px 16px;text-align:center}
+
+/* ---------- shell ---------- */
+.page{padding-inline:16px;padding-block:18px 72px}
+.mock{max-width:1160px;margin:0 auto 16px;font:600 var(--t-xs)/1.3 var(--f-label);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.shell{max-width:1160px;margin-inline:auto;display:grid;gap:22px}
+.nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.nav::-webkit-scrollbar{display:none}
+.nl{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 11px;border-radius:7px;border:1px solid var(--line);background:var(--surface);color:var(--muted);text-decoration:none;font:600 var(--t-xs)/1.2 var(--f-label);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;flex:none}
+.nl[aria-current="page"]{color:var(--ink);background:var(--surface-2);border-color:var(--muted)}
+.cnt{min-width:20px;text-align:center;border-radius:4px;padding:2px 5px;font:700 10.5px/1.2 var(--f-label);letter-spacing:.04em}
+.cnt.warn{background:var(--warn-bg);color:var(--warn)}
+.cnt.bad{background:var(--bad-bg);color:var(--bad)}
+.cnt:empty{display:none}
+main{min-width:0;max-width:800px}
+@media (min-width:900px){
+  .shell{grid-template-columns:200px minmax(0,1fr);gap:40px}
+  .nav{flex-direction:column;position:sticky;top:calc(64px + env(safe-area-inset-top,0px));align-self:start;overflow:visible}
+  .nl{border-color:transparent;background:none}
+  .nl[aria-current="page"]{border-color:var(--line);background:var(--surface)}
+}
+
+/* ---------- page furniture ---------- */
+.pg{display:grid;gap:28px}
+.ph{display:grid;gap:6px}
+.ph h1{font:600 var(--t-xl)/1.15 var(--f-label);letter-spacing:.01em;text-wrap:balance}
+.ph p{color:var(--muted);max-width:62ch}
+.blk{display:grid;gap:10px}
+.h2{font:600 var(--t-xs)/1.2 var(--f-label);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.blk-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.note{font-size:var(--t-sm);color:var(--muted);max-width:66ch}
+.help{font-size:var(--t-sm);color:var(--muted);max-width:66ch}
+.err{font-size:var(--t-sm);font-weight:600;color:var(--bad)}
+.warnline{font-size:var(--t-sm);font-weight:600;color:var(--warn)}
+.hint{font-size:var(--t-sm);color:var(--warn)}
+
+/* ---------- controls ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:7px;padding:8px 14px;font:600 var(--t-sm)/1.2 var(--f-label);letter-spacing:.05em;text-transform:uppercase;border:1px solid transparent;background:none;white-space:nowrap}
+.btn.sm{padding:6px 10px;font-size:var(--t-xs)}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{border-color:var(--line);background:var(--surface-2)}
+.btn.ghost:hover{border-color:var(--muted)}
+.btn.danger{border-color:var(--bad);color:var(--bad);background:var(--bad-bg)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.ib{width:32px;height:32px;flex:none;display:inline-grid;place-items:center;border:1px solid var(--line);border-radius:6px;background:var(--surface);font:600 15px/1 var(--f-label)}
+.ib:disabled{opacity:.35;cursor:not-allowed}
+input:not([type=checkbox]),select,textarea{width:100%;min-width:0;background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:8px 10px;font-size:var(--t-md)}
+input:focus,select:focus,textarea:focus{border-color:var(--focus);outline:none;box-shadow:0 0 0 1px var(--focus)}
+textarea{resize:vertical;line-height:1.5}
+.fld{display:grid;gap:5px;font-size:var(--t-sm);color:var(--muted)}
+.fld > span:first-child{color:var(--muted)}
+.unitin{display:flex;align-items:center;gap:8px;color:var(--muted)}
+.unitin input{max-width:170px;color:var(--ink)}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.sw{display:inline-flex;align-items:center;gap:10px;cursor:pointer;font-size:var(--t-md)}
+.sw input{appearance:none;-webkit-appearance:none;width:40px;height:22px;border-radius:11px;background:var(--line);position:relative;margin:0;flex:none;cursor:pointer;transition:background .15s}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--ink);transition:transform .15s}
+.sw input:checked{background:var(--accent)}
+.sw input:checked::after{transform:translateX(18px);background:var(--accent-ink)}
+
+/* ---------- chips and tags ---------- */
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:5px;font:600 10.5px/1.35 var(--f-label);letter-spacing:.09em;text-transform:uppercase;background:var(--surface-2);color:var(--muted);border:1px solid var(--line);white-space:nowrap}
+.chip .d{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.chip.ok{color:var(--ok);background:var(--ok-bg);border-color:transparent}
+.chip.warn{color:var(--warn);background:var(--warn-bg);border-color:transparent}
+.chip.bad{color:var(--bad);background:var(--bad-bg);border-color:transparent}
+.chip.rest{color:var(--rest);background:var(--rest-bg);border-color:transparent}
+.ut{display:inline-flex;align-items:center;gap:6px;font:600 var(--t-xs)/1.2 var(--f-label);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.ut::before{content:"";width:8px;height:8px;background:var(--c);flex:none}
+
+/* ---------- setup ---------- */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.tile{display:grid;gap:5px;align-content:start;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;text-decoration:none;min-width:0}
+a.tile:hover{border-color:var(--muted)}
+.tl{font:600 10.5px/1.2 var(--f-label);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.tv{font:600 var(--t-lg)/1.25 var(--f-label);font-variant-numeric:tabular-nums}
+.tv small{font-size:var(--t-sm);color:var(--muted);font-weight:500}
+.ts{font-size:var(--t-sm);color:var(--muted)}
+.meter{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.meter.big{height:8px}
+.cklist{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ckg{padding:10px 14px 6px;font:600 10.5px/1.2 var(--f-label);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);border-top:1px solid var(--line)}
+.ckg:first-child{border-top:0}
+.ck{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 14px}
+.ck b{display:block;font-weight:600}
+.ck .v{display:block;font-size:var(--t-sm);color:var(--muted);overflow-wrap:anywhere}
+.ckm{width:18px;height:18px;border-radius:50%;border:2px solid var(--warn);display:grid;place-items:center;font:700 11px/1 var(--f-label)}
+.ckm.done{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.ckm.done::after{content:"✓"}
+
+/* ---------- setting cards ---------- */
+.set{display:grid;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0;scroll-margin-top:90px}
+.set.flash{animation:flash 1.4s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 3px transparent}}
+.set-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.set h3{font:600 var(--t-md)/1.3 var(--f-body)}
+.set-now{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.set-now strong{font:600 var(--t-lg)/1.3 var(--f-label);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;min-width:0}
+.set-now .btn{margin-left:auto;align-self:center}
+.since{font-size:var(--t-sm);color:var(--muted)}
+.unset{color:var(--warn)}
+.sched{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:var(--t-sm);background:var(--surface-2);border:1px dashed var(--line);border-radius:7px;padding:7px 10px}
+.set-edit{display:grid;gap:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.set-edit[hidden]{display:none}
+.hist summary{cursor:pointer;font-size:var(--t-sm);color:var(--muted);width:max-content}
+.hist ol{display:grid;gap:4px;margin-top:8px}
+.hist li{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:var(--t-sm)}
+.lift{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.lifts{display:grid;gap:8px}
+.lift .unitin input{max-width:90px}
+.stepper{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.stepper b{font:600 var(--t-md)/1.2 var(--f-label);letter-spacing:.03em;min-width:9.5em;text-align:center}
+.empty{display:grid;gap:10px;border:1px dashed var(--line);border-radius:8px;padding:14px;font-size:var(--t-sm)}
+.lrows{display:grid;gap:8px}
+.lrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;font-size:var(--t-md);color:var(--ink)}
+.lrow input:disabled{opacity:.45}
+
+/* ---------- tables ---------- */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{width:100%;border-collapse:collapse;font-size:var(--t-sm)}
+th,td{padding:9px 12px;text-align:left;vertical-align:top}
+thead th{font:600 10.5px/1.3 var(--f-label);letter-spacing:.11em;text-transform:uppercase;color:var(--muted);white-space:nowrap;border-bottom:1px solid var(--line)}
+tbody tr + tr td,tbody tr + tr th{border-top:1px solid var(--line)}
+tr.gr th{background:var(--surface-2);font:600 var(--t-xs)/1.3 var(--f-label);letter-spacing:.08em;text-transform:uppercase}
+tr.tot th,tr.tot td{font-weight:600}
+.ltable{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+tr.retired td{color:var(--muted)}
+.acts{display:flex;gap:6px;flex-wrap:nowrap}
+.mt td{vertical-align:middle}
+.mt .sub{display:block;font-size:var(--t-xs);color:var(--muted)}
+.ltable th{font-weight:500}
+
+/* ---------- agents ---------- */
+.callout{display:grid;gap:12px;border-radius:10px;padding:14px 16px;border:1px solid var(--line);background:var(--surface)}
+.callout.warn{background:var(--warn-bg);border-color:transparent}
+.callout.warn > p b{color:var(--warn)}
+.callout.ok > p b{color:var(--ok)}
+.bulk{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.bulk .fld{flex:1 1 240px;color:var(--ink)}
+.agents{display:grid;gap:12px}
+.agent{display:grid;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0;scroll-margin-top:90px}
+.ag-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.ag-h h3{font:600 var(--t-lg)/1.2 var(--f-label);letter-spacing:.02em}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:var(--t-sm);color:var(--muted)}
+.prov{display:grid;gap:8px}
+.prow{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px 10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
+.prow select,.prow .nomodel{grid-column:2 / -1}
+.prow.off{border-style:dashed}
+.ord{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);font:700 var(--t-xs)/1 var(--f-label)}
+.pn{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;min-width:0}
+.pn b{font-weight:600}
+.pn .mono{color:var(--muted)}
+.pb{display:flex;gap:4px}
+.pnote{grid-column:2 / -1;font-size:var(--t-sm);color:var(--muted)}
+.pnote.bad{color:var(--bad)}
+.nomodel{font-size:var(--t-sm)}
+@media (min-width:640px){
+  .prow{grid-template-columns:26px minmax(0,1fr) minmax(0,230px) auto}
+  .prow select,.prow .nomodel{grid-column:auto}
+}
+.add{max-width:300px}
+.ag-f{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid var(--line);font-size:var(--t-sm)}
+
+/* ---------- units ---------- */
+.uchoose{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.uc{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:7px 11px;font:600 var(--t-xs)/1.2 var(--f-label);letter-spacing:.09em;text-transform:uppercase}
+.uc::before{content:"";width:8px;height:8px;background:var(--c)}
+.uc[aria-pressed="true"]{background:var(--c);border-color:var(--c);color:var(--bg)}
+.uc[aria-pressed="true"]::before{background:var(--bg)}
+.ugroup{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;border:1px dashed var(--line);border-radius:9px;padding:4px 4px 4px 10px}
+.ugl{font:600 10.5px/1.2 var(--f-label);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.uhead{display:grid;gap:8px}
+.uhead h2{font:600 22px/1.15 var(--f-label);letter-spacing:.02em;display:flex;align-items:center;gap:10px}
+.uhead h2::before{content:"";width:12px;height:12px;background:var(--c);flex:none}
+.uhead p{max-width:64ch}
+.linkish{background:none;border:0;padding:0;color:var(--accent-text);text-decoration:underline;text-underline-offset:2px;font:inherit}
+
+/* ---------- lists ---------- */
+.rows{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.rw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:11px 14px}
+.rw + .rw{border-top:1px solid var(--line)}
+.rw b{font-weight:600}
+.rw .sub{display:block;font-size:var(--t-sm);color:var(--muted);overflow-wrap:anywhere}
+.rw .row{justify-content:flex-end}
+.confirm{grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:var(--t-sm);background:var(--bad-bg);border-radius:7px;padding:8px 10px}
+.prob{display:grid;gap:6px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--sev);border-radius:10px;padding:13px 16px}
+.prob-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 12px}
+.prob-h b{font-weight:600}
+.code{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.code code{font-family:var(--f-mono);font-size:var(--t-sm);background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:6px 9px;overflow-wrap:anywhere;min-width:0}
+.steps{display:grid;gap:8px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;font-size:var(--t-sm);counter-increment:s}
+.steps li::before{content:counter(s);width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);font:700 var(--t-xs)/1 var(--f-label)}
+.rules{display:grid;gap:8px}
+.rules li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:baseline;font-size:var(--t-sm)}
+
+/* ---------- chart ---------- */
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 12px 6px}
+.chart svg{display:block;width:100%;height:auto}
+.chart .gl{stroke:var(--line);stroke-width:1}
+.chart .ax{fill:var(--muted);font:500 10px var(--f-label);letter-spacing:.04em}
+.chart .b{fill:var(--accent);opacity:.5}
+.chart .b.today{opacity:1}
+.chart .b.hit{fill:var(--bad);opacity:.85}
+.chart .capl{stroke:var(--bad);stroke-width:1.5;stroke-dasharray:5 4}
+.chart .capt{fill:var(--bad)}
+
+/* ---------- toast, dialog ---------- */
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);border-radius:8px;padding:10px 16px;font-size:var(--t-sm);font-weight:600;box-shadow:var(--shadow);width:max-content;max-width:calc(100% - 32px)}
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:40}
+.dialog{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:41;width:min(460px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;display:grid;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:var(--shadow)}
+.dialog h2{font:600 var(--t-lg)/1.2 var(--f-label)}
+.dialog form{display:grid;gap:12px}
+.secret{display:block;font-family:var(--f-mono);font-size:var(--t-sm);background:var(--surface-2);border:1px dashed var(--accent);border-radius:7px;padding:10px 12px;overflow-wrap:anywhere}
+
+@media (prefers-reduced-motion: reduce){
+  .set.flash{animation:none}
+  .sw input,.sw input::after{transition:none}
+}
+</style>
+
+<header class="bar">
+  <div class="brand"><b>Life Office</b><span>Admin</span></div>
+  <a class="bar-prob" id="barProb" href="#problems" aria-label="2 open problems"><span class="bp-n">2</span><span class="bp-t">problems</span></a>
+  <div class="seg" role="group" aria-label="Data source">
+    <button type="button" id="m-live" aria-pressed="true">Live</button>
+    <button type="button" id="m-demo" aria-pressed="false">Demo</button>
+  </div>
+</header>
+<div class="band" id="band" hidden>Demo · sandbox data · nothing here touches your live settings</div>
+
+<div class="page">
+  <p class="mock">Design mockup with sample data. Nothing you change here is saved.</p>
+  <div class="shell">
+    <nav class="nav" aria-label="Admin sections">
+      <a class="nl" href="#setup" data-nav="setup">Setup <span class="cnt warn" id="c-setup"></span></a>
+      <a class="nl" href="#agents" data-nav="agents">Agents and models <span class="cnt warn" id="c-agents"></span></a>
+      <a class="nl" href="#models" data-nav="models">Models</a>
+      <a class="nl" href="#units" data-nav="units">Units</a>
+      <a class="nl" href="#office" data-nav="office">Office</a>
+      <a class="nl" href="#spending" data-nav="spending">Spending</a>
+      <a class="nl" href="#notify" data-nav="notify">Notifications</a>
+      <a class="nl" href="#access" data-nav="access">Access</a>
+      <a class="nl" href="#problems" data-nav="problems">Problems <span class="cnt bad" id="c-problems"></span></a>
+      <a class="nl" href="#data" data-nav="data">Data</a>
+    </nav>
+    <main id="main">
+      <section class="pg" id="pg-setup" data-page="setup"></section>
+      <section class="pg" id="pg-agents" data-page="agents" hidden></section>
+      <section class="pg" id="pg-models" data-page="models" hidden></section>
+      <section class="pg" id="pg-units" data-page="units" hidden></section>
+      <section class="pg" id="pg-office" data-page="office" hidden></section>
+      <section class="pg" id="pg-spending" data-page="spending" hidden></section>
+      <section class="pg" id="pg-notify" data-page="notify" hidden></section>
+      <section class="pg" id="pg-access" data-page="access" hidden></section>
+      <section class="pg" id="pg-problems" data-page="problems" hidden></section>
+      <section class="pg" id="pg-data" data-page="data" hidden></section>
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="scrim" id="scrim" hidden></div>
+<div class="dialog" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t" hidden></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= helpers ================= */
+const TODAY = '2026-10-10';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const ymd = iso => iso.split('-').map(Number);
+const fd = iso => { const [y, m, d] = ymd(iso); return `${d} ${MON[m - 1]} ${y}`; };
+const fdShort = iso => { const [, m, d] = ymd(iso); return `${d} ${MON[m - 1]}`; };
+const fm = ym => { const [y, m] = ymd(ym); return `${MONL[m - 1]} ${y}`; };
+const addMonth = (ym, k) => { let [y, m] = ymd(ym); m += k; while (m > 12) { m -= 12; y++; } while (m < 1) { m += 12; y--; } return `${y}-${String(m).padStart(2, '0')}`; };
+const baht = n => '฿' + Number(n).toLocaleString('en-US');
+const usd = n => '$' + Number(n).toFixed(2);
+const clone = o => JSON.parse(JSON.stringify(o));
+const joinAnd = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+
+/* ================= sample data ================= */
+const UNITS = [
+  {id:'hq', name:'HQ', c:'--u-hq', folder:'hq/', desc:'Where everything is sent. The chief of staff routes mail you send to the office and compiles the daily brief.',
+    mail:[['Daily brief','normal','Routine push'],['Question about where mail goes','normal',''],['Other mail','normal','']], streaks:[]},
+  {id:'finance', name:'Finance', c:'--u-fin', phase:2, folder:'departments/finance/', desc:'Outgoing spending only. Reads K PLUS slips, takes the spending form and receipts by mail, sends the evening batch and budget warnings.',
+    mail:[['Evening batch','normal','Routine push'],['Budget limit reached','urgent','Pushes at once'],['Budget warning','normal',''],['Brief line','low','']],
+    streaks:[['Months under budget','Month',2,3],['Days with every slip labelled','Day',5,12]]},
+  {id:'health', name:'Health', c:'--u-hea', group:true, folder:'departments/health/', desc:'Groups the fitness coach and the nutritionist. It has no agent, tray or records of its own.'},
+  {id:'fitness', name:'Fitness coach', parent:'health', c:'--u-hea', phase:3, folder:'departments/fitness/', desc:'Makes sure you hit your gym goals, working from the plans you already have in Lyfta. Reads Lyfta only. Reports your sleep and never acts on it.',
+    mail:[['Missed session question','normal',''],['Weekly review','normal',''],['Brief line','low','']], streaks:[['Weeks I hit my sessions target','Week',3,6]]},
+  {id:'nutrition', name:'Nutritionist', parent:'health', c:'--u-hea', phase:3, folder:'departments/nutrition/', desc:'Knows your TDEE and checks you are bulking hard enough. Calories only for now.',
+    mail:[['Evening heads-up','normal',''],['Weekly review','normal',''],['Brief line','low','']], streaks:[['Days I hit my calorie target','Day',0,4]]},
+  {id:'education', name:'Education', c:'--u-edu', shell:true, folder:'departments/education/', desc:'Receives mail and stores it with its attachments. Tells the brief it has nothing to report.',
+    mail:[['Brief line','low','']], streaks:[]},
+  {id:'extracurricular', name:'Extracurricular', c:'--u-ext', shell:true, folder:'departments/extracurricular/', desc:'Receives mail and stores it with its attachments. Tells the brief it has nothing to report.',
+    mail:[['Brief line','low','']], streaks:[]}
+];
+
+const PROVIDERS = {
+  'claude-local':   {name:'Your PC', key:null},
+  'anthropic-api':  {name:'Anthropic API', key:'ANTHROPIC_API_KEY'},
+  'openai-api':     {name:'OpenAI API', key:'OPENAI_API_KEY'},
+  'google-api':     {name:'Google API', key:'GOOGLE_GENERATIVE_AI_API_KEY'},
+  'openrouter-api': {name:'OpenRouter', key:'OPENROUTER_API_KEY'}
+};
+const KEYS = [
+  {name:'Anthropic API', secret:'ANTHROPIC_API_KEY', set:true},
+  {name:'OpenAI API', secret:'OPENAI_API_KEY', set:false},
+  {name:'Google API', secret:'GOOGLE_GENERATIVE_AI_API_KEY', set:false},
+  {name:'OpenRouter', secret:'OPENROUTER_API_KEY', set:false},
+  {name:'Lyfta, for the fitness coach', secret:'LYFTA_API_KEY', set:false},
+  {name:'Push keys', secret:'VAPID_PRIVATE_KEY', set:true}
+];
+const keySet = p => { const k = PROVIDERS[p].key; return !k || KEYS.some(x => x.secret === k && x.set); };
+
+const MODELS = [
+  {p:'claude-local', id:'haiku', name:'Haiku, in Claude Code', images:true, tools:true, inp:null, out:null, note:'Uses your Claude subscription'},
+  {p:'claude-local', id:'sonnet', name:'Sonnet, in Claude Code', images:true, tools:true, inp:null, out:null, note:'Uses your Claude subscription'},
+  {p:'claude-local', id:'opus', name:'Opus, in Claude Code', images:true, tools:true, inp:null, out:null, note:'Uses your Claude subscription'},
+  {p:'anthropic-api', id:'claude-haiku-5-5', name:'Claude Haiku 5.5', images:true, tools:true, inp:0.10, out:0.50, note:'Prompts over 100K tokens cost $0.50 / $2.50'},
+  {p:'anthropic-api', id:'claude-sonnet-5-5', name:'Claude Sonnet 5.5', images:true, tools:true, inp:2, out:10, note:''},
+  {p:'anthropic-api', id:'claude-opus-5-5', name:'Claude Opus 5.5', images:true, tools:true, inp:4, out:20, note:''},
+  {p:'anthropic-api', id:'claude-fable-5-1', name:'Claude Fable 5.1', images:true, tools:true, inp:10, out:50, note:''},
+  {p:'openrouter-api', id:'example/text-only', name:'Example text-only model', images:false, tools:true, inp:0.20, out:0.80, note:'Sample row that shows the capability check'}
+];
+const modelOf = (p, id) => MODELS.find(m => m.p === p && m.id === id);
+
+const AGENTS = [
+  {id:'hq.chief', name:'Chief of staff', unit:'hq', kind:'llm', needs:['tools'], file:'hq/agents/chief.md', state:'working', where:'HQ', attention:'none',
+    prov:[{p:'claude-local', m:'sonnet'}, {p:'anthropic-api', m:'claude-sonnet-5-5'}]},
+  {id:'finance.analyst', name:'Finance analyst', unit:'finance', kind:'llm', needs:['images','tools'], file:'departments/finance/agents/analyst.md', state:'resting', where:'lounge', attention:'error',
+    prov:[{p:'claude-local', m:''}, {p:'anthropic-api', m:'claude-haiku-5-5'}]},
+  {id:'fitness.coach', name:'Fitness coach', unit:'fitness', kind:'llm', needs:['tools'], file:'departments/fitness/agents/coach.md', state:'resting', where:'gym', attention:'none',
+    prov:[{p:'claude-local', m:''}, {p:'anthropic-api', m:''}]},
+  {id:'nutrition.nutritionist', name:'Nutritionist', unit:'nutrition', kind:'llm', needs:['tools'], file:'departments/nutrition/agents/nutritionist.md', state:'resting', where:'lounge', attention:'none',
+    prov:[{p:'claude-local', m:''}, {p:'anthropic-api', m:''}]},
+  {id:'education.clerk', name:'Education clerk', unit:'education', kind:'script', file:'departments/education/agents/clerk.md', state:'resting', where:'gym', attention:'none'},
+  {id:'extracurricular.clerk', name:'Extracurricular clerk', unit:'extracurricular', kind:'script', file:'departments/extracurricular/agents/clerk.md', state:'resting', where:'lounge', attention:'none'}
+];
+
+/* Settings. Each value has an effective date; nothing is overwritten. */
+const SET = {
+  hq: [
+    {key:'brief_time', label:'Brief time', type:'time', hist:[{v:'07:00', from:'2026-10-01'}], help:'When the daily brief reaches you, in Bangkok time.'},
+    {key:'brief_ask', label:'Ask units for their line', type:'number', unit:'minutes before the brief', hist:[{v:60, from:'2026-10-01'}], help:'Early enough to allow for trips, walks and waiting.'},
+    {key:'brief_due', label:'Lines are due', type:'number', unit:'minutes before the brief', hist:[{v:30, from:'2026-10-01'}], help:'A unit that has not answered by brief time is listed as "no reply".'}
+  ],
+  finance: [
+    {key:'categories', label:'Spending categories', type:'list', setup:true, hist:[{v:['Food','Transport','Shopping','Bills','Other'], from:'2026-10-01'}], help:'New transactions get a suggested category from this list. You confirm each one in the evening batch.'},
+    {key:'limits', label:'Monthly limits', type:'monthly', setup:true},
+    {key:'batch_time', label:'Evening batch', type:'time', hist:[{v:'21:00', from:'2026-10-01'}], help:'When the list of unlabelled transactions is sent to you.'}
+  ],
+  fitness: [
+    {key:'sessions', label:'Sessions per week', type:'number', unit:'sessions', setup:true, hist:[{v:3, from:'2026-08-03'}, {v:4, from:'2026-09-07'}], sched:[{v:5, from:'2026-11-02'}], help:'Weeks start on Monday.'},
+    {key:'lifts', label:'Target lifts', type:'lifts', setup:true, hist:[]},
+    {key:'bodyweight', label:'Bodyweight target', type:'number', unit:'kg', setup:true, hist:[]},
+    {key:'bad_night', label:'Flag a bad night under', type:'number', unit:'hours of sleep', hist:[{v:6, from:'2026-10-01'}], help:'Reported in the morning brief. Any change to training is up to you.'}
+  ],
+  nutrition: [
+    {key:'tdee', label:'Starting TDEE', type:'number', unit:'kcal a day', setup:true, hist:[], help:'Only the starting point. It is recalculated every week from what you log and your weight trend.'},
+    {key:'gain_rate', label:'Gain rate', type:'number', unit:'kg a week', setup:true, hist:[], help:'Your daily target is TDEE plus the surplus this rate implies.'},
+    {key:'heads_up', label:'Evening heads-up', type:'time', hist:[{v:'20:00', from:'2026-10-01'}], help:'If the day is ending short of your target, you hear about it at this time.'}
+  ],
+  office: [
+    {key:'carriers', label:'Carriers', type:'number', unit:'carriers', hist:[{v:2, from:'2026-10-01'}], help:'How many carriers move mail at the same time. Mail waits when all of them are busy.'},
+    {key:'leg', label:'Trip between HQ and a unit', type:'number', unit:'seconds', hist:[{v:12, from:'2026-10-01'}]},
+    {key:'hq_leg', label:'Trip inside HQ', type:'number', unit:'seconds', hist:[{v:4, from:'2026-10-01'}]},
+    {key:'walk', label:'Walk to or from a rest place', type:'number', unit:'seconds', hist:[{v:10, from:'2026-10-01'}]},
+    {key:'mail_wait', label:'Report mail that waits longer than', type:'number', unit:'minutes', hist:[{v:10, from:'2026-10-01'}], help:'Mail that no carrier has picked up by then goes on the problem list.'},
+    {key:'deadline', label:'Jobs that can wait, wait at most', type:'number', unit:'hours', hist:[{v:12, from:'2026-10-01'}], help:'After this, a job stops waiting for your PC and moves to the next provider in its agent’s list.'}
+  ],
+  spending: [
+    {key:'cap', label:'Daily spend cap', type:'usd', setup:true, hist:[{v:2, from:'2026-10-01'}], help:'Paid model calls stop when today’s spend reaches this. It resets at midnight, Bangkok time.'},
+    {key:'local', label:'Use your PC first', type:'toggle', hist:[{v:false, from:'2026-10-01'}], locked:'You can turn this on once the local runner exists (phase 5).', help:'Agents whose list starts with your PC use it while it is on.'},
+    {key:'runner_limit', label:'Give your PC at most', type:'number', unit:'minutes per job', hist:[{v:10, from:'2026-10-01'}], help:'A job your PC has not finished by then goes to the next provider.'}
+  ],
+  notify: [
+    {key:'quiet', label:'Quiet hours', type:'range', hist:[{v:{a:'22:30', b:'07:00'}, from:'2026-10-08'}], help:'Pushes that fall in this window wait until it ends.'},
+    {key:'urgent_breaks', label:'Urgent mail and system notices break quiet hours', type:'toggle', hist:[{v:true, from:'2026-10-08'}]}
+  ]
+};
+const SCOPE_NAME = {hq:'HQ', finance:'Finance', fitness:'Fitness coach', nutrition:'Nutritionist', office:'Office', spending:'Spending', notify:'Notifications'};
+
+const LIMITS = {'2026-09': {cats:{Food:6000, Transport:2000, Shopping:2500, Bills:1500, Other:500}, total:null}};
+
+const SPEND14 = [0.31,0.12,0.55,0.48,0.20,0.00,0.90,1.10,0.35,0.40,2.00,0.60,0.25,0.42].map((v, i) => {
+  const d = new Date(Date.UTC(2026, 8, 27 + i)); return {d:d.toISOString().slice(0, 10), v};
+});
+const BY_MODEL = [
+  {name:'Claude Sonnet 5.5', calls:236, inp:'2.40M', out:'0.12M', cost:5.95},
+  {name:'Claude Haiku 5.5', calls:611, inp:'1.70M', out:'0.20M', cost:0.27}
+];
+
+let DEVICES = [{id:'d1', name:'Android phone, Chrome', since:'2026-10-08', last:'Today 07:02, delivered'}];
+const PUSHES = [
+  ['Today 07:02', 'Morning brief arrived. 3 items are waiting for you.', 'Routine'],
+  ['Yesterday 21:00', 'Evening batch arrived. 4 items are waiting for you.', 'Routine'],
+  ['7 Oct 18:42', 'Daily spend cap reached. Paid calls stopped until midnight.', 'Notice']
+];
+let TOKENS = [{id:'t1', name:'Phone bridge', kind:'Phone bridge', created:'2026-10-08', used:'Never'}];
+let PROBLEMS = [
+  {id:'p1', sev:'bad', title:'Job failed: Reading a slip', who:'Finance analyst', when:'Today 09:41',
+    detail:'The Anthropic API was overloaded after 3 tries, and no other provider in its list has a model.', retry:true},
+  {id:'p2', sev:'warn', title:'Mail waited 14 minutes', who:'Nutritionist to you', when:'Today 08:16',
+    detail:'Both carriers were busy. It was picked up at 08:16 and delivered.', retry:false}
+];
+const CHANGES = [
+  {at:'9 Oct 20:15', where:'Fitness coach', what:'Sessions per week', change:'4 → 5', from:'2026-11-02'},
+  {at:'8 Oct 10:02', where:'Notifications', what:'Quiet hours', change:'set to 22:30 to 07:00', from:'2026-10-08'},
+  {at:'1 Oct 09:00', where:'Spending', what:'Daily spend cap', change:'set to $2.00', from:'2026-10-01'},
+  {at:'1 Oct 09:00', where:'Finance', what:'Spending categories', change:'set to Food, Transport, Shopping, Bills, Other', from:'2026-10-01'}
+];
+
+const st = {page:'setup', unit:'finance', month:TODAY.slice(0, 7), limEdit:false, limDraft:null, demo:false, confirm:null};
+
+/* ================= setting logic ================= */
+const unitOf = id => UNITS.find(u => u.id === id);
+const getSet = id => { const [scope, key] = id.split('.'); return (SET[scope] || []).find(s => s.key === key); };
+const cur = s => {
+  if (!s || !s.hist) return null;
+  const past = s.hist.filter(h => h.from <= TODAY).sort((a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0);
+  return past[past.length - 1] || null;
+};
+const localOn = () => { const c = cur(getSet('spending.local')); return !!(c && c.v); };
+const usable = list => (list || []).find(x => x.m && (x.p !== 'claude-local' || localOn()) && keySet(x.p));
+const capErrors = (a, list) => {
+  const out = [];
+  list.forEach(x => {
+    if (!x.m) return;
+    const m = modelOf(x.p, x.m); if (!m) return;
+    a.needs.forEach(n => { if (!m[n]) out.push(`${m.name} can’t ${n === 'images' ? 'read images' : 'use tools'}, and ${a.name} needs ${n}. Choose another model before saving.`); });
+  });
+  return out;
+};
+
+function fmtVal(s, v){
+  if (v == null) return '';
+  switch (s.type) {
+    case 'list': return v.join(', ');
+    case 'lifts': return v.map(l => `${l.name} ${l.kg} kg`).join(' · ');
+    case 'usd': return usd(v) + ' a day';
+    case 'toggle': return v ? 'On' : 'Off';
+    case 'range': return `${v.a} to ${v.b}`;
+    case 'number': return `${v} ${s.unit || ''}`.trim();
+    default: return String(v);
+  }
+}
+
+function logChange(where, what, change, from){
+  const t = new Date();
+  CHANGES.unshift({at:`Today ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`, where, what, change, from});
+}
+
+/* ================= shared pieces ================= */
+const ph = (title, lead) => `<header class="ph"><h1>${esc(title)}</h1>${lead ? `<p>${lead}</p>` : ''}</header>`;
+
+function settingCard(scope, s){
+  if (s.type === 'monthly') return limitsCard(scope, s);
+  const id = `${scope}.${s.key}`;
+  const c = cur(s);
+  const older = (s.hist || []).filter(h => h.from <= TODAY && h !== c).sort((a, b) => a.from < b.from ? 1 : -1);
+  const sched = (s.sched || []).slice().sort((a, b) => a.from < b.from ? -1 : 1);
+  return `<article class="set" data-set="${id}">
+    <div class="set-top"><h3>${esc(s.label)}</h3>${s.setup ? '<span class="chip">Setup</span>' : ''}</div>
+    ${s.help ? `<p class="help">${esc(s.help)}</p>` : ''}
+    <div class="set-now">
+      ${c ? `<strong>${esc(fmtVal(s, c.v))}</strong><span class="since">since ${fd(c.from)}</span>` : '<strong class="unset">Not set</strong>'}
+      <button class="btn ghost sm" type="button" data-act="edit" data-id="${id}"${s.locked ? ' disabled' : ''}>${c ? 'Change' : 'Set'}</button>
+    </div>
+    ${s.locked ? `<p class="note">${esc(s.locked)}</p>` : ''}
+    ${sched.map(x => `<div class="sched"><span>Changes to <b>${esc(fmtVal(s, x.v))}</b> on ${fd(x.from)}</span><button class="btn ghost sm" type="button" data-act="unsched" data-id="${id}" data-from="${x.from}">Cancel this change</button></div>`).join('')}
+    <form class="set-edit" data-form="${id}" hidden novalidate>
+      ${editor(s, c)}
+      <label class="fld">Applies from<input type="date" name="from" value="${TODAY}" id="from-${id}" data-date></label>
+      <p class="hint" hidden>Past periods will be worked out again with this value. XP and badges you already earned stay.</p>
+      <p class="err" hidden></p>
+      <div class="row"><button class="btn primary" type="submit">Save</button><button class="btn ghost" type="button" data-act="cancel">Cancel</button></div>
+    </form>
+    ${older.length ? `<details class="hist"><summary>Earlier values (${older.length})</summary><ol>${older.map(h => `<li><span>${esc(fmtVal(s, h.v))}</span><span class="since">from ${fd(h.from)}</span></li>`).join('')}</ol></details>` : ''}
+  </article>`;
+}
+
+const liftRow = l => `<div class="lift"><input name="ln" placeholder="Lift, e.g. Squat" value="${esc(l.name)}" aria-label="Lift"><span class="unitin"><input name="lk" type="number" inputmode="decimal" step="0.5" min="0" placeholder="0" value="${esc(l.kg)}" aria-label="Target in kg"><span>kg</span></span><button class="ib" type="button" data-act="rmlift" aria-label="Remove this lift">×</button></div>`;
+
+function editor(s, c){
+  const v = c ? c.v : null; const k = s.key;
+  switch (s.type) {
+    case 'number': return `<label class="fld">New value<span class="unitin"><input type="number" name="v" inputmode="decimal" step="any" min="0" value="${v ?? ''}" id="v-${k}"><span>${esc(s.unit || '')}</span></span></label>`;
+    case 'usd': return `<label class="fld">New cap<span class="unitin"><span>$</span><input type="number" name="v" inputmode="decimal" step="0.01" min="0" value="${v ?? ''}" id="v-${k}"><span>a day</span></span></label>`;
+    case 'time': return `<label class="fld">New time<input type="time" name="v" value="${v ?? ''}" id="v-${k}"></label>`;
+    case 'list': return `<label class="fld">One per line<textarea name="v" rows="6" id="v-${k}">${esc((v || []).join('\n'))}</textarea></label>`;
+    case 'lifts': { const rows = v && v.length ? v : [{name:'', kg:''}]; return `<div class="fld"><span>Lift and target</span><div class="lifts">${rows.map(liftRow).join('')}</div><div><button class="btn ghost sm" type="button" data-act="addlift">Add a lift</button></div></div>`; }
+    case 'toggle': return `<label class="sw"><input type="checkbox" name="v" id="v-${k}"${v ? ' checked' : ''}><span>${esc(s.label)}</span></label>`;
+    case 'range': return `<div class="pair"><label class="fld">Starts<input type="time" name="a" value="${v ? v.a : ''}" id="a-${k}"></label><label class="fld">Ends<input type="time" name="b" value="${v ? v.b : ''}" id="b-${k}"></label></div>`;
+  }
+  return '';
+}
+
+function readEditor(s, f){
+  const val = n => (f.elements[n] && f.elements[n].value != null ? String(f.elements[n].value).trim() : '');
+  switch (s.type) {
+    case 'number': case 'usd': {
+      const t = val('v'); if (t === '') return {error:'Enter a number.'};
+      const n = Number(t); if (!isFinite(n) || n < 0) return {error:'Enter a number of zero or more.'};
+      return {v:n};
+    }
+    case 'time': { const t = val('v'); return t ? {v:t} : {error:'Pick a time.'}; }
+    case 'list': {
+      const items = [...new Set(val('v').split('\n').map(x => x.trim()).filter(Boolean))];
+      return items.length ? {v:items} : {error:'Enter at least one, one per line.'};
+    }
+    case 'lifts': {
+      const rows = $$('.lift', f).map(r => ({name:r.querySelector('[name=ln]').value.trim(), kg:r.querySelector('[name=lk]').value.trim()})).filter(r => r.name || r.kg);
+      if (!rows.length) return {error:'Add at least one lift.'};
+      for (const r of rows) {
+        if (!r.name) return {error:'Give every target a lift name.'};
+        const n = Number(r.kg); if (r.kg === '' || !isFinite(n) || n <= 0) return {error:`Enter a target in kg for ${r.name}.`};
+        r.kg = n;
+      }
+      return {v:rows};
+    }
+    case 'toggle': return {v:f.elements.v.checked};
+    case 'range': {
+      const a = val('a'), b = val('b');
+      if (!a || !b) return {error:'Pick both times.'};
+      return a === b ? {error:'The start and end must be different.'} : {v:{a, b}};
+    }
+  }
+  return {error:'This setting can’t be edited here.'};
+}
+
+function saveSetting(id, f){
+  const s = getSet(id); const r = readEditor(s, f); const err = $('.err', f);
+  if (r.error) { err.textContent = r.error; err.hidden = false; return; }
+  const from = f.elements.from.value || TODAY;
+  const before = cur(s);
+  if (from > TODAY) { s.sched = (s.sched || []).filter(x => x.from !== from); s.sched.push({v:r.v, from}); }
+  else { s.hist = (s.hist || []).filter(x => x.from !== from); s.hist.push({v:r.v, from}); }
+  const scope = id.split('.')[0];
+  logChange(SCOPE_NAME[scope], s.label, before ? `${fmtVal(s, before.v)} → ${fmtVal(s, r.v)}` : `set to ${fmtVal(s, r.v)}`, from);
+  render();
+  const now = cur(s);
+  if (from > TODAY) toast(`Saved. ${s.label} changes on ${fd(from)}.`);
+  else if (now && now.from === from) toast(`Saved. ${s.label} is ${fmtVal(s, r.v)} from ${fd(from)}.`);
+  else toast(`Saved as the value from ${fd(from)}. A later value still applies today.`);
+}
+
+function limitsCard(scope, s){
+  const m = st.month; const L = LIMITS[m]; const prev = addMonth(m, -1);
+  const cats = (cur(getSet('finance.categories')) || {v:[]}).v;
+  const isNow = m === TODAY.slice(0, 7);
+  let body;
+  if (st.limEdit) {
+    const src = st.limDraft || {cats:{}, total:null};
+    body = `<form class="set-edit" data-limits="${m}" novalidate>
+      <div class="lrows">${cats.map((c, i) => `<label class="lrow"><span>${esc(c)}</span><span class="unitin"><span>฿</span><input type="number" min="0" step="1" inputmode="numeric" name="c${i}" id="lim-${i}" value="${src.cats[c] ?? ''}" placeholder="No limit"></span></label>`).join('')}</div>
+      <label class="sw"><input type="checkbox" name="own" id="own-total"${src.total != null ? ' checked' : ''}><span>Set my own total</span></label>
+      <label class="lrow"><span>Total</span><span class="unitin"><span>฿</span><input type="number" min="0" step="1" inputmode="numeric" name="total" id="total-in" value="${src.total ?? ''}"${src.total != null ? '' : ' disabled'}></span></label>
+      <p class="help">Without your own total, the total is the sum of the category limits. Warnings come at 80% and 100% of a category or the total, and when your pace would overshoot.</p>
+      <p class="err" hidden></p>
+      <div class="row"><button class="btn primary" type="submit">Save limits for ${esc(fm(m))}</button><button class="btn ghost" type="button" data-act="limcancel">Cancel</button></div>
+    </form>`;
+  } else if (!L) {
+    body = `<div class="empty"><p><b>No limits for ${esc(fm(m))}.</b> You get no budget warnings that month, and Finance tells you so.</p>
+      <div class="row">${LIMITS[prev] ? `<button class="btn primary sm" type="button" data-act="limcopy">Start from ${esc(fm(prev))}</button>` : ''}<button class="btn ghost sm" type="button" data-act="limnew">Enter limits</button></div></div>`;
+  } else {
+    const sum = Object.values(L.cats).reduce((a, b) => a + b, 0);
+    body = `<div class="ltable"><table><tbody>
+      ${cats.map(c => `<tr><th scope="row">${esc(c)}</th><td class="num">${L.cats[c] != null ? baht(L.cats[c]) : '<span class="muted">No limit</span>'}</td></tr>`).join('')}
+      <tr class="tot"><th scope="row">Total</th><td class="num">${baht(L.total ?? sum)} <span class="muted">${L.total != null ? '(your own)' : '(sum)'}</span></td></tr>
+    </tbody></table></div>
+    <div class="row"><button class="btn ghost sm" type="button" data-act="limedit">Change limits</button></div>`;
+  }
+  return `<article class="set" data-set="${scope}.${s.key}">
+    <div class="set-top"><h3>${esc(s.label)}</h3><span class="chip">Setup</span></div>
+    <p class="help">Entered month by month. One month’s limits never carry into the next.</p>
+    <div class="stepper"><button class="ib" type="button" data-act="month" data-k="-1" aria-label="Previous month">‹</button><b>${esc(fm(m))}</b><button class="ib" type="button" data-act="month" data-k="1" aria-label="Next month">›</button>${isNow ? '<span class="chip ok">This month</span>' : ''}</div>
+    ${body}
+  </article>`;
+}
+
+function saveLimits(f){
+  const m = f.dataset.limits; const cats = (cur(getSet('finance.categories')) || {v:[]}).v;
+  const err = $('.err', f); const out = {cats:{}, total:null};
+  for (let i = 0; i < cats.length; i++) {
+    const t = f.elements['c' + i].value.trim(); if (t === '') continue;
+    const n = Number(t); if (!isFinite(n) || n < 0) { err.textContent = `Enter zero or more for ${cats[i]}, or leave it blank for no limit.`; err.hidden = false; return; }
+    out.cats[cats[i]] = Math.round(n);
+  }
+  if (f.elements.own.checked) {
+    const t = f.elements.total.value.trim(); const n = Number(t);
+    if (t === '' || !isFinite(n) || n < 0) { err.textContent = 'Enter your own total, or untick “Set my own total”.'; err.hidden = false; return; }
+    out.total = Math.round(n);
+  }
+  if (!Object.keys(out.cats).length && out.total == null) { err.textContent = 'Enter at least one limit, or cancel.'; err.hidden = false; return; }
+  const had = !!LIMITS[m]; LIMITS[m] = out; st.limEdit = false; st.limDraft = null;
+  logChange('Finance', `Limits for ${fm(m)}`, had ? 'changed' : 'entered', m + '-01');
+  render(); toast(`Saved. Limits for ${fm(m)} apply to that month only.`);
+}
+
+/* ================= pages ================= */
+function checklist(){
+  const it = [];
+  const add = (group, label, done, go, value) => it.push({group, label, done, go, value});
+  const cap = cur(getSet('spending.cap'));
+  add('Spending', 'Daily spend cap', !!cap, 'spending:spending.cap', cap ? fmtVal(getSet('spending.cap'), cap.v) : 'Paid calls stay off until you set it');
+  AGENTS.filter(a => a.kind === 'llm').forEach(a => {
+    const m = usable(a.prov);
+    add('Agents and models', a.name, !!m, 'agents:' + a.id, m ? modelOf(m.p, m.m).name : 'Jobs wait until you choose a model');
+  });
+  UNITS.filter(u => SET[u.id]).forEach(u => SET[u.id].filter(s => s.setup).forEach(s => {
+    if (s.type === 'monthly') {
+      const ym = TODAY.slice(0, 7);
+      add(u.name, `Limits for ${fm(ym)}`, !!LIMITS[ym], `units:${u.id}.${s.key}`, LIMITS[ym] ? 'Entered' : 'No budget warnings until you enter them');
+    } else {
+      const c = cur(s);
+      add(u.name, s.label, !!c, `units:${u.id}.${s.key}`, c ? fmtVal(s, c.v) : '');
+    }
+  }));
+  add('Notifications', 'A device that gets pushes', DEVICES.length > 0, 'notify:devices', DEVICES.length ? DEVICES.map(d => d.name).join(', ') : 'No device yet');
+  return it;
+}
+
+function pgSetup(){
+  const items = checklist(); const done = items.filter(i => i.done).length;
+  const cap = cur(getSet('spending.cap')); const today = SPEND14[SPEND14.length - 1].v;
+  const pct = cap && cap.v > 0 ? Math.min(100, Math.round(today / cap.v * 100)) : 0;
+  const groups = [...new Set(items.map(i => i.group))];
+  return ph('Setup', 'Everything only you can enter, in one list. Nothing here has a value typed into the code: until you set something, the part that needs it waits and tells you why.') +
+  `<div class="tiles">
+    <div class="tile"><span class="tl">Your PC</span><span class="tv"><span class="chip"><span class="d"></span>Offline</span></span><span class="ts">The local runner arrives in phase 5.</span></div>
+    <a class="tile" href="#spending"><span class="tl">Spent today</span><span class="tv">${usd(today)} <small>of ${cap ? usd(cap.v) : 'no cap'}</small></span><div class="meter"><i style="width:${pct}%"></i></div></a>
+    <a class="tile" href="#problems"><span class="tl">Problems</span><span class="tv">${PROBLEMS.length ? PROBLEMS.length + ' open' : 'None'}</span><span class="ts">${PROBLEMS.length ? 'Oldest: ' + esc(PROBLEMS[PROBLEMS.length - 1].when) : 'Nothing is stuck.'}</span></a>
+    <div class="tile"><span class="tl">Trips</span><span class="tv">On time</span><span class="ts">At most 0.6 s late over the last 100 arrivals.</span></div>
+  </div>
+  <div class="blk">
+    <div class="blk-h"><h2 class="h2">Things only you can enter</h2><span class="since">${done} of ${items.length} done</span></div>
+    <div class="meter big"><i style="width:${Math.round(done / items.length * 100)}%"></i></div>
+    <div class="cklist">
+      ${groups.map(g => `<h3 class="ckg">${esc(g)}</h3>` + items.filter(i => i.group === g).map(i => `<div class="ck"><span class="ckm${i.done ? ' done' : ''}" aria-label="${i.done ? 'Done' : 'To do'}"></span><span><b>${esc(i.label)}</b>${i.value ? `<span class="v">${esc(i.value)}</span>` : ''}</span><button class="btn ${i.done ? 'ghost' : 'primary'} sm" type="button" data-act="go" data-go="${esc(i.go)}">${i.done ? 'Change' : 'Set'}</button></div>`).join('')).join('')}
+    </div>
+  </div>`;
+}
+
+function provRow(a, x, i){
+  const P = PROVIDERS[x.p]; const ms = MODELS.filter(m => m.p === x.p && (!m.retired || m.id === x.m));
+  const off = x.p === 'claude-local' && !localOn(); const n = a.draft.length;
+  let note = '';
+  if (off) note = '<span class="pnote">Skipped until the local runner exists (phase 5). The model you pick is kept for then.</span>';
+  else if (!keySet(x.p)) note = `<span class="pnote bad">Skipped: its API key is not set. See Spending.</span>`;
+  else if (!x.m && ms.length) note = '<span class="pnote">Skipped until you choose a model.</span>';
+  return `<li class="prow${off ? ' off' : ''}">
+    <span class="ord">${i + 1}</span>
+    <span class="pn"><b>${esc(P.name)}</b><span class="mono">${esc(x.p)}</span></span>
+    ${ms.length ? `<select data-change="model" data-agent="${a.id}" data-i="${i}" id="m-${a.id}-${x.p}" aria-label="Model for ${esc(P.name)}"><option value="">Choose a model…</option>${ms.map(m => `<option value="${m.id}"${m.id === x.m ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}</select>` : '<span class="nomodel muted">No models listed for this provider yet.</span>'}
+    <span class="pb"><button class="ib" type="button" data-act="up" data-agent="${a.id}" data-i="${i}" aria-label="Try ${esc(P.name)} earlier"${i === 0 ? ' disabled' : ''}>↑</button><button class="ib" type="button" data-act="down" data-agent="${a.id}" data-i="${i}" aria-label="Try ${esc(P.name)} later"${i === n - 1 ? ' disabled' : ''}>↓</button><button class="ib" type="button" data-act="rmprov" data-agent="${a.id}" data-i="${i}" aria-label="Remove ${esc(P.name)}">×</button></span>
+    ${note}
+  </li>`;
+}
+
+function agentCard(a){
+  const u = unitOf(a.unit);
+  const s = a.attention === 'error' ? ['bad', 'Error'] : a.attention === 'needs_you' ? ['warn', 'Needs you'] : a.state === 'working' ? ['ok', 'Working'] : ['rest', 'Resting'];
+  const where = a.state === 'working' ? `Working at ${esc(a.where)}` : `Resting in the ${esc(a.where)}`;
+  const head = `<header class="ag-h"><span class="chip ${s[0]}"><span class="d"></span>${s[1]}</span><h3>${esc(a.name)}</h3><span class="ut" style="--c:var(${u.c})">${esc(u.name)}</span>${u.phase ? `<span class="chip">Phase ${u.phase}</span>` : ''}</header>`;
+  const domId = 'ag-' + a.id.replace('.', '-');
+  if (a.kind === 'script') {
+    return `<article class="agent" id="${domId}">${head}<p class="meta">${where} · Script, no model calls</p><p class="help">Runs a script, so there is nothing to choose.</p></article>`;
+  }
+  if (!a.draft) a.draft = clone(a.prov);
+  const errs = capErrors(a, a.draft);
+  const dirty = JSON.stringify(a.draft) !== JSON.stringify(a.prov);
+  const avail = Object.keys(PROVIDERS).filter(p => !a.draft.some(x => x.p === p));
+  return `<article class="agent" id="${domId}">
+    ${head}
+    <p class="meta">${where} · Needs ${a.needs.map(n => `<span class="chip">${n === 'images' ? 'Images' : 'Tools'}</span>`).join(' ')} · Role in <span class="mono">${esc(a.file)}</span></p>
+    <h4 class="h2">Tries these in order</h4>
+    <ol class="prov">${a.draft.map((x, i) => provRow(a, x, i)).join('') || '<li class="muted">No providers. Add one below.</li>'}</ol>
+    ${avail.length ? `<label class="fld add">Add a provider<select data-change="addprov" data-agent="${a.id}" id="add-${a.id}"><option value="">Choose…</option>${avail.map(p => `<option value="${p}">${esc(PROVIDERS[p].name)}</option>`).join('')}</select></label>` : ''}
+    ${errs.map(e => `<p class="err">${esc(e)}</p>`).join('')}
+    ${!usable(a.draft) ? '<p class="warnline">Nothing in this list can run right now, so its jobs wait and a notice says why.</p>' : ''}
+    <footer class="ag-f"><span class="muted">${dirty ? 'Unsaved changes' : 'Saved. Applies from the next job.'}</span><div class="row">${dirty ? `<button class="btn ghost sm" type="button" data-act="revert" data-agent="${a.id}">Undo</button>` : ''}<button class="btn primary sm" type="button" data-act="saveag" data-agent="${a.id}"${!dirty || errs.length ? ' disabled' : ''}>Save</button></div></footer>
+  </article>`;
+}
+
+const mkey = m => `${m.p}|${m.id}`;
+const usedBy = m => AGENTS.filter(a => a.prov && a.prov.some(x => x.p === m.p && x.m === m.id));
+
+function pgModels(){
+  const yn = b => b ? '<span class="chip ok">Yes</span>' : '<span class="chip bad">No</span>';
+  const price = (m, v) => m.p === 'claude-local' ? '<span class="muted">Subscription</span>' : '$' + Number(v).toFixed(2);
+  const rows = Object.keys(PROVIDERS).map(p => {
+    const ms = MODELS.filter(m => m.p === p);
+    return `<tr class="gr"><th colspan="7">${esc(PROVIDERS[p].name)} <span class="mono muted">${esc(p)}</span></th></tr>` +
+      (ms.length ? ms.map(m => {
+        const k = mkey(m); const users = usedBy(m);
+        const acts = m.retired
+          ? `<button class="btn ghost sm" type="button" data-act="restoremodel" data-key="${esc(k)}">Restore</button>`
+          : `<button class="btn ghost sm" type="button" data-act="editmodel" data-key="${esc(k)}">Edit</button><button class="btn ghost sm" type="button" data-act="trymodel" data-key="${esc(k)}">Try it</button><button class="btn ghost sm" type="button" data-act="retiremodel" data-key="${esc(k)}">Retire</button>`;
+        let confirm = '';
+        if (st.confirm === 'model:' + k) {
+          confirm = users.length
+            ? `<tr><td colspan="7"><div class="confirm"><span>${esc(joinAnd(users.map(a => a.name)))} ${users.length === 1 ? 'uses' : 'use'} this model. Choose another model for ${users.length === 1 ? 'it' : 'them'} first.</span><span class="row"><button class="btn ghost sm" type="button" data-act="go" data-go="agents:${users[0].id}">Go to ${esc(users[0].name)}</button><button class="btn ghost sm" type="button" data-act="unconfirm">OK</button></span></div></td></tr>`
+            : `<tr><td colspan="7"><div class="confirm"><span>Retire ${esc(m.name)}? It disappears from the choices. Past spend keeps its record, and you can restore it.</span><span class="row"><button class="btn danger sm" type="button" data-act="retireyes" data-key="${esc(k)}">Retire</button><button class="btn ghost sm" type="button" data-act="unconfirm">Keep it</button></span></div></td></tr>`;
+        }
+        return `<tr${m.retired ? ' class="retired"' : ''}><td>${esc(m.name)}${m.retired ? ' <span class="chip">Retired</span>' : ''}<span class="sub mono">${esc(m.id)}</span>${m.note ? `<span class="sub">${esc(m.note)}</span>` : ''}</td><td>${yn(m.images)}</td><td>${yn(m.tools)}</td><td class="num">${price(m, m.inp)}</td><td class="num">${price(m, m.out)}</td><td>${users.length ? esc(users.map(a => a.name).join(', ')) : '<span class="muted">Nobody</span>'}</td><td><div class="acts">${acts}</div></td></tr>${confirm}`;
+      }).join('') : '<tr><td colspan="7" class="muted">No models yet. Add one to use this provider.</td></tr>');
+  }).join('');
+  return ph('Models', 'The models agents can choose from. Add one when a provider releases it, and keep prices current so the daily cap is estimated correctly. Providers come with the code; the models are yours to manage.') +
+    `<div class="blk"><div class="blk-h"><h2 class="h2">${MODELS.filter(m => !m.retired).length} models</h2><button class="btn primary sm" type="button" data-act="addmodel">Add a model</button></div>
+      <div class="tw"><table class="mt"><thead><tr><th>Model</th><th>Images</th><th>Tools</th><th class="num">Input</th><th class="num">Output</th><th>Used by</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="note">Prices are US dollars per million tokens. The starting list was checked on 6 Oct 2026. A price change applies to new calls only; past spend keeps the price it was charged at.</p>
+      <p class="note">“Try it” sends one tiny request to check the model ID works. It costs well under a cent and counts toward today’s spend.</p></div>`;
+}
+
+function modelDialog(m){
+  const edit = !!m; const v = m || {p:'anthropic-api', id:'', name:'', images:true, tools:true, inp:'', out:'', note:''};
+  openDialog(`<h2 id="dlg-t">${edit ? 'Edit ' + esc(m.name) : 'Add a model'}</h2>
+    <form id="modelform" data-key="${edit ? esc(mkey(m)) : ''}" novalidate>
+      <label class="fld">Provider<select name="mp" id="mf-p"${edit ? ' disabled' : ''}>${Object.keys(PROVIDERS).map(p => `<option value="${p}"${p === v.p ? ' selected' : ''}>${esc(PROVIDERS[p].name)}</option>`).join('')}</select></label>
+      <label class="fld">Model ID<input name="mid" id="mf-id" class="mono" value="${esc(v.id)}" autocomplete="off" spellcheck="false"${edit ? ' disabled' : ''}></label>
+      <p class="help">Exactly as the provider names it, for example claude-sonnet-5-5. For your PC, a name Claude Code accepts, such as sonnet.</p>
+      <label class="fld">Name shown here<input name="mname" id="mf-name" value="${esc(v.name)}" autocomplete="off"></label>
+      <label class="sw"><input type="checkbox" name="images" id="mf-img"${v.images ? ' checked' : ''}><span>Can read images</span></label>
+      <label class="sw"><input type="checkbox" name="tools" id="mf-tools"${v.tools ? ' checked' : ''}><span>Can use tools</span></label>
+      <div class="pair" id="mf-prices"${v.p === 'claude-local' ? ' hidden' : ''}>
+        <label class="fld">Input, $ per million tokens<input type="number" name="inp" id="mf-inp" min="0" step="0.01" inputmode="decimal" value="${v.inp ?? ''}"></label>
+        <label class="fld">Output, $ per million tokens<input type="number" name="out" id="mf-out" min="0" step="0.01" inputmode="decimal" value="${v.out ?? ''}"></label>
+      </div>
+      <label class="fld">Note (optional)<input name="note" id="mf-note" value="${esc(v.note)}" autocomplete="off"></label>
+      <p class="err" hidden></p>
+      <div class="row"><button class="btn primary" type="submit">${edit ? 'Save changes' : 'Add model'}</button><button class="btn ghost" type="button" data-act="dlgclose">Cancel</button></div>
+    </form>`);
+}
+
+function saveModel(f){
+  const err = $('.err', f); const fail = t => { err.textContent = t; err.hidden = false; };
+  const key = f.dataset.key; const existing = key ? MODELS.find(m => mkey(m) === key) : null;
+  const p = existing ? existing.p : f.elements.mp.value;
+  const id = existing ? existing.id : f.elements.mid.value.trim();
+  if (!id) return fail('Enter the model ID exactly as the provider names it.');
+  if (!existing) {
+    const dup = MODELS.find(m => m.p === p && m.id === id);
+    if (dup) return fail(dup.retired ? 'That model is already listed but retired. Restore it instead.' : 'That model is already listed.');
+  }
+  const out = {p, id, name:f.elements.mname.value.trim() || id, images:f.elements.images.checked, tools:f.elements.tools.checked, note:f.elements.note.value.trim(), inp:null, out:null};
+  if (p !== 'claude-local') {
+    const a = f.elements.inp.value.trim(), b = f.elements.out.value.trim();
+    if (a === '' || b === '' || !(Number(a) >= 0) || !(Number(b) >= 0)) return fail('Enter both prices, in dollars per million tokens. Use 0 for a free model.');
+    out.inp = Number(a); out.out = Number(b);
+  }
+  if (existing) {
+    const lost = ['images', 'tools'].filter(n => existing[n] && !out[n]);
+    const blocked = usedBy(existing).filter(a => a.needs.some(n => lost.includes(n)));
+    if (blocked.length) return fail(`${joinAnd(blocked.map(a => a.name))} ${blocked.length === 1 ? 'uses this model and needs' : 'use this model and need'} what you turned off. Choose another model for ${blocked.length === 1 ? 'it' : 'them'} first.`);
+    Object.assign(existing, out);
+    logChange('Models', out.name, 'edited', TODAY);
+  } else {
+    MODELS.push(out);
+    logChange('Models', out.name, 'added', TODAY);
+  }
+  closeDialog(); render();
+  toast(existing ? `Saved. New calls use the new details for ${out.name}.` : `Added ${out.name}. Agents can now choose it.`);
+}
+
+function pgAgents(){
+  const llm = AGENTS.filter(a => a.kind === 'llm');
+  const missing = llm.filter(a => !usable(a.prov));
+  const apiModels = MODELS.filter(m => m.p !== 'claude-local' && keySet(m.p) && !m.retired);
+  const call = missing.length
+    ? `<div class="callout warn"><p><b>${missing.length === 1 ? '1 agent has' : missing.length + ' agents have'} nothing it can run on.</b> ${esc(joinAnd(missing.map(a => a.name)))} ${missing.length === 1 ? 'has' : 'have'} no API model chosen. Their jobs wait, and the app shows a notice, until you choose one.</p>
+       <div class="bulk"><label class="fld">Give each of them<select id="bulk">${apiModels.map(m => `<option value="${m.p}|${m.id}">${esc(m.name)}</option>`).join('')}</select></label><button class="btn primary" type="button" data-act="bulk">Apply and save</button></div></div>`
+    : '<div class="callout ok"><p><b>Every agent has a model it can run on.</b></p></div>';
+  return ph('Agents and models', 'Choose the providers each agent tries, in order, and the model for each one. Nothing is chosen for you. A model that lacks something an agent needs, such as reading images, can’t be saved.') +
+    call +
+    `<div class="agents">${AGENTS.map(agentCard).join('')}</div>
+    <p class="note">Missing a model? <button class="linkish" type="button" data-act="go" data-go="models">Add it on the Models page</button>.</p>`;
+}
+
+function pgUnits(){
+  const btn = u => `<button class="uc" type="button" data-act="unit" data-unit="${u.id}" aria-pressed="${st.unit === u.id}" style="--c:var(${u.c})">${esc(u.name)}</button>`;
+  const chooser = `<div class="uchoose">${UNITS.filter(u => !u.parent).map(u => u.group
+    ? `<div class="ugroup"><span class="ugl">${esc(u.name)}</span>${UNITS.filter(x => x.parent === u.id).map(btn).join('')}</div>`
+    : btn(u)).join('')}</div>`;
+  const u = unitOf(st.unit);
+  const agents = AGENTS.filter(a => a.unit === u.id);
+  const parent = u.parent ? unitOf(u.parent) : null;
+  const chips = [u.phase ? `<span class="chip">Arrives in phase ${u.phase}</span>` : '', parent ? `<span class="chip">Part of ${esc(parent.name)}</span>` : '', u.shell ? '<span class="chip warn">Not set up yet</span>' : ''].join(' ');
+  const settings = u.shell
+    ? `<div class="empty"><p><b>Nothing to set yet.</b> This unit stores the mail it receives with its attachments, and tells the brief it has nothing to report. What it does later is undecided, so it has no settings.</p></div>`
+    : (SET[u.id] || []).map(s => settingCard(u.id, s)).join('');
+  const mail = `<div class="tw"><table><thead><tr><th>Kind of mail it sends</th><th>Urgency</th><th>Push</th></tr></thead><tbody>${u.mail.map(m => `<tr><td>${esc(m[0])}</td><td><span class="chip${m[1] === 'urgent' ? ' bad' : m[1] === 'low' ? '' : ' warn'}">${esc(m[1])}</span></td><td class="muted">${esc(m[2] || (m[1] === 'low' ? 'Never' : 'With the next routine push'))}</td></tr>`).join('')}</tbody></table></div>`;
+  const streaks = u.streaks.length
+    ? `<div class="tw"><table><thead><tr><th>Streak</th><th>Period</th><th class="num">Current</th><th class="num">Best</th></tr></thead><tbody>${u.streaks.map(s => `<tr><td>${esc(s[0])}</td><td>${esc(s[1])}</td><td class="num">${s[2]}</td><td class="num">${s[3]}</td></tr>`).join('')}</tbody></table></div>`
+    : '<p class="note">This unit declares no streaks.</p>';
+  return ph('Units', 'Each unit’s own settings. The list comes from the unit folders, so a new folder appears here with no change to the panel.') +
+    chooser +
+    `<div class="uhead" style="--c:var(${u.c})"><h2>${esc(u.name)}</h2><div class="row">${chips}</div><p>${esc(u.desc)}</p>
+      <p class="meta">${agents.length ? 'Agents: ' + agents.map(a => `<button class="linkish" type="button" data-act="go" data-go="agents:${a.id}">${esc(a.name)}</button>`).join(', ') : 'No agents'} · Folder <span class="mono">${esc(u.folder)}</span></p></div>
+    <div class="blk"><h2 class="h2">Settings</h2>${settings}</div>
+    <div class="blk"><h2 class="h2">Mail it sends</h2>${mail}</div>
+    <div class="blk"><h2 class="h2">Streaks</h2>${streaks}</div>
+    <p class="note">The description, mail urgency and streaks live in the unit’s folder. Change them there.</p>`;
+}
+
+function pgOffice(){
+  return ph('Office', 'How mail and agents move: how many carriers there are, how long each trip and walk takes, and when waiting becomes a problem.') +
+    `<div class="blk"><h2 class="h2">Carriers and trips</h2>${SET.office.slice(0, 4).map(s => settingCard('office', s)).join('')}</div>
+    <div class="blk"><h2 class="h2">Waiting</h2>${SET.office.slice(4).map(s => settingCard('office', s)).join('')}</div>
+    <div class="blk"><h2 class="h2">Rest places</h2>
+      <div class="rows"><div class="rw"><span><b>Lounge</b><span class="sub">Café included</span></span><span class="mono muted">lounge</span></div><div class="rw"><span><b>Gym</b></span><span class="mono muted">gym</span></div></div>
+      <p class="note">Idle agents go to whichever has fewer agents. Add a rest place with one line in <span class="mono">config/places.yaml</span>.</p></div>`;
+}
+
+function chart(capV){
+  const W = 560, H = 176, L = 34, R = 10, T = 14, B = 24;
+  const max = Math.max(2.5, capV ? capV * 1.25 : 0, ...SPEND14.map(d => d.v * 1.1));
+  const y = v => T + (H - T - B) * (1 - v / max);
+  const bw = (W - L - R) / SPEND14.length;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Spend per day for the last 14 days${capV ? ', with the ' + usd(capV) + ' cap' : ''}">`;
+  const step = max > 5 ? 2 : 1;
+  for (let t = 0; t <= max; t += step) s += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}"/><text class="ax" x="${L - 6}" y="${(y(t) + 3).toFixed(1)}" text-anchor="end">$${t}</text>`;
+  SPEND14.forEach((d, i) => {
+    const x = L + i * bw + bw * 0.18, w = bw * 0.64, top = y(d.v), h = (H - B) - top;
+    const cls = capV && d.v >= capV ? 'b hit' : i === SPEND14.length - 1 ? 'b today' : 'b';
+    if (h > 0) s += `<rect class="${cls}" x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="2"><title>${fdShort(d.d)}: ${usd(d.v)}</title></rect>`;
+    if (i % 3 === 1) s += `<text class="ax" x="${(x + w / 2).toFixed(1)}" y="${H - 7}" text-anchor="middle">${fdShort(d.d)}</text>`;
+  });
+  if (capV) s += `<line class="capl" x1="${L}" x2="${W - R}" y1="${y(capV).toFixed(1)}" y2="${y(capV).toFixed(1)}"/><text class="ax capt" x="${W - R}" y="${(y(capV) - 5).toFixed(1)}" text-anchor="end">Cap ${usd(capV)}</text>`;
+  return s + '</svg>';
+}
+
+function pgSpending(){
+  const capS = getSet('spending.cap'); const cap = cur(capS);
+  const today = SPEND14[SPEND14.length - 1].v;
+  const month = SPEND14.filter(d => d.d >= '2026-10-01').reduce((a, d) => a + d.v, 0);
+  const pct = cap && cap.v > 0 ? Math.min(100, Math.round(today / cap.v * 100)) : 0;
+  return ph('Spending', 'Paid model calls, the daily cap that stops them, your PC, and which API keys are set.') +
+    `<div class="tiles">
+      <div class="tile"><span class="tl">Today</span><span class="tv">${usd(today)} <small>of ${cap ? usd(cap.v) : 'no cap'}</small></span><div class="meter"><i style="width:${pct}%"></i></div><span class="ts">Resets at midnight, Bangkok time.</span></div>
+      <div class="tile"><span class="tl">October so far</span><span class="tv">${usd(month)}</span><span class="ts">Estimated from the token counts each provider returns.</span></div>
+    </div>
+    <div class="blk"><h2 class="h2">Last 14 days</h2><figure class="chart">${chart(cap ? cap.v : 0)}</figure><p class="note">On 7 Oct spending reached the cap at 18:42. Paid calls stopped until midnight and jobs waited; none went on the problem list for that.</p></div>
+    <div class="blk"><h2 class="h2">This month by model</h2><div class="tw"><table><thead><tr><th>Model</th><th class="num">Calls</th><th class="num">Tokens in</th><th class="num">Tokens out</th><th class="num">Cost</th></tr></thead><tbody>${BY_MODEL.map(m => `<tr><td>${esc(m.name)}</td><td class="num">${m.calls}</td><td class="num">${m.inp}</td><td class="num">${m.out}</td><td class="num">${usd(m.cost)}</td></tr>`).join('')}<tr class="tot"><th scope="row">Total</th><td></td><td></td><td></td><td class="num">${usd(BY_MODEL.reduce((a, m) => a + m.cost, 0))}</td></tr></tbody></table></div></div>
+    <div class="blk"><h2 class="h2">Cap</h2>${settingCard('spending', capS)}</div>
+    <div class="blk"><h2 class="h2">Your PC</h2>
+      <div class="rows"><div class="rw"><span><b>Local runner</b><span class="sub">No heartbeat yet. It sends one every 30 seconds while your PC is on.</span></span><span class="chip"><span class="d"></span>Offline</span></div></div>
+      ${settingCard('spending', getSet('spending.local'))}${settingCard('spending', getSet('spending.runner_limit'))}</div>
+    <div class="blk"><h2 class="h2">API keys</h2>
+      <div class="rows">${KEYS.map((k, i) => `<div class="rw"><span><b>${esc(k.name)}</b><span class="sub mono">${esc(k.secret)}</span></span><span class="row">${k.set ? '<span class="chip ok">Set</span>' : `<span class="chip warn">Not set</span><button class="btn ghost sm" type="button" data-act="copy" data-text="npx wrangler secret put ${esc(k.secret)}" data-target="cmd-${i}">Copy command</button>`}</span>${k.set ? '' : `<span class="code" style="grid-column:1/-1"><code id="cmd-${i}">npx wrangler secret put ${esc(k.secret)}</code></span>`}</div>`).join('')}</div>
+      <p class="note">Keys are Worker secrets. This panel only shows whether each one is set. It never shows, stores or sends a key.</p></div>`;
+}
+
+function pgNotify(){
+  const routine = UNITS.filter(u => u.mail).flatMap(u => u.mail.filter(m => m[2] === 'Routine push').map(m => `${m[0]} (${u.name})`));
+  return ph('Notifications', 'When your phone gets a push, quiet hours, and the devices that receive them.') +
+    `<div class="blk"><h2 class="h2">What pushes</h2><div class="rows" style="padding:12px 14px"><ul class="rules">
+      <li><span class="chip bad">Urgent</span><span>As soon as it is delivered to your tray.</span></li>
+      <li><span class="chip warn">Normal</span><span>Never on its own. At most two routine pushes a day list what is waiting: when the ${esc(joinAnd(routine).toLowerCase())} arrive.</span></li>
+      <li><span class="chip">Low</span><span>Never.</span></li>
+      <li><span class="chip bad">Notice</span><span>System notices, such as the spend cap being reached, push at once.</span></li>
+    </ul></div><p class="note">Each unit sets the urgency of the mail it sends, in its folder. See Units.</p></div>
+    <div class="blk"><h2 class="h2">Quiet hours</h2>${SET.notify.map(s => settingCard('notify', s)).join('')}</div>
+    <div class="blk" id="devices"><div class="blk-h"><h2 class="h2">Devices</h2><span class="row"><button class="btn ghost sm" type="button" data-act="subscribe">Add this device</button><button class="btn ghost sm" type="button" data-act="testpush"${DEVICES.length ? '' : ' disabled'}>Send a test push</button></span></div>
+      ${DEVICES.length ? `<div class="rows">${DEVICES.map(d => `<div class="rw"><span><b>${esc(d.name)}</b><span class="sub">Added ${fd(d.since)} · Last push ${esc(d.last)}</span></span><button class="btn ghost sm" type="button" data-act="rmdevice" data-id="${d.id}">Remove</button></div>`).join('')}</div>` : '<div class="empty"><p><b>No device gets pushes.</b> Open the installed app on your phone and add it here.</p></div>'}</div>
+    <div class="blk"><h2 class="h2">Recent pushes</h2><div class="rows">${PUSHES.map(p => `<div class="rw"><span><b>${esc(p[1])}</b><span class="sub">${esc(p[0])}</span></span><span class="chip${p[2] === 'Notice' ? ' bad' : ''}">${esc(p[2])}</span></div>`).join('')}</div></div>`;
+}
+
+function pgAccess(){
+  return ph('Access', 'Who can reach the app, and the tokens your machines use.') +
+    `<div class="blk"><h2 class="h2">Your login</h2><div class="rows"><div class="rw"><span><b>Cloudflare Access</b><span class="sub">This panel and the app are behind it. Signed in as you@example.com. When the session ends, the app asks you to sign in again.</span></span><span class="chip ok">Signed in</span></div></div></div>
+    <div class="blk"><div class="blk-h"><h2 class="h2">Machine tokens</h2><button class="btn primary sm" type="button" data-act="newtoken">Create a token</button></div>
+      <p class="help">Your PC’s runner, the phone bridge and MCP clients don’t use the login. Each sends one of these tokens. A token is shown once when you create it. The app keeps only a hash of it.</p>
+      ${TOKENS.length ? `<div class="rows">${TOKENS.map(t => `<div class="rw"><span><b>${esc(t.name)}</b><span class="sub">${esc(t.kind)} · Created ${fd(t.created)} · Last used ${esc(t.used)}</span></span><button class="btn ghost sm" type="button" data-act="revoke" data-id="${t.id}">Revoke</button>${st.confirm === 'tok:' + t.id ? `<div class="confirm"><span>Revoke ${esc(t.name)}? Anything using it stops working until you give it a new token.</span><span class="row"><button class="btn danger sm" type="button" data-act="revokeyes" data-id="${t.id}">Revoke</button><button class="btn ghost sm" type="button" data-act="unconfirm">Keep it</button></span></div>` : ''}</div>`).join('')}</div>` : '<div class="empty"><p><b>No machine tokens.</b> Create one when you set up the runner or the phone bridge.</p></div>'}
+      <p class="note">Machines reach the app at a second address that is not behind the login: <span class="mono">https://life-office-machine.&lt;your-subdomain&gt;.workers.dev</span></p></div>
+    <div class="blk"><div class="blk-h"><h2 class="h2">Slip upload from your phone</h2><span class="chip">Phase 2</span></div>
+      <div class="rows" style="padding:14px"><ol class="steps">
+        <li><span>In the Cloudflare dashboard, create an R2 API token that can only read and write the <span class="mono">life-office-slips</span> bucket.</span></li>
+        <li><span>Enter it in the folder-sync app on your phone, pointed at your K PLUS slip folder.</span></li>
+        <li><span>New slips land in the bucket and Finance reads them. That token can’t reach anything else.</span></li>
+      </ol></div></div>`;
+}
+
+function pgProblems(){
+  return ph('Problems', 'Failed jobs, mail that waited too long, and anything else that is stuck. Every client shows this list.') +
+    (PROBLEMS.length
+      ? `<div class="blk">${PROBLEMS.map(p => `<article class="prob" style="--sev:var(--${p.sev})"><div class="prob-h"><b>${esc(p.title)}</b><span class="since">${esc(p.when)}</span></div><p class="meta">${esc(p.who)}</p><p class="help">${esc(p.detail)}</p><div class="row">${p.retry ? `<button class="btn primary sm" type="button" data-act="retry" data-id="${p.id}">Retry the job</button>` : ''}<button class="btn ghost sm" type="button" data-act="resolve" data-id="${p.id}">Mark resolved</button></div></article>`).join('')}</div>`
+      : '<div class="empty"><p><b>No open problems.</b> Nothing is stuck.</p></div>') +
+    `<div class="blk"><h2 class="h2">System notices</h2><div class="empty"><p><b>No system notices.</b> A notice shows here and on every screen at once, for example when the daily spend cap is reached.</p></div></div>`;
+}
+
+function pgData(){
+  return ph('Data', 'Every settings change, backups, the units found in folders, and the demo sandbox.') +
+    `<div class="blk"><h2 class="h2">Settings changes</h2><div class="tw"><table><thead><tr><th>When</th><th>Where</th><th>Setting</th><th>Change</th><th>Applies from</th></tr></thead><tbody>${CHANGES.map(c => `<tr><td style="white-space:nowrap">${esc(c.at)}</td><td>${esc(c.where)}</td><td>${esc(c.what)}</td><td>${esc(c.change)}</td><td style="white-space:nowrap">${fd(c.from)}</td></tr>`).join('')}</tbody></table></div><p class="note">Each change is also an event, so every client can show it.</p></div>
+    <div class="blk"><h2 class="h2">Backup</h2><div class="rows"><div class="rw"><span><b>Export everything</b><span class="sub">Every table as one file, plus the commands to copy the R2 buckets. Last export: never.</span></span><button class="btn ghost sm" type="button" data-act="export">Export</button></div></div></div>
+    <div class="blk"><h2 class="h2">Units found in folders</h2><div class="tw"><table><thead><tr><th>Unit</th><th>Folder</th><th class="num">Agents</th></tr></thead><tbody>${UNITS.map(u => `<tr><td><span class="ut" style="--c:var(${u.c})">${esc(u.name)}</span></td><td class="mono">${esc(u.folder)}</td><td class="num">${AGENTS.filter(a => a.unit === u.id).length}</td></tr>`).join('')}</tbody></table></div>
+      <p class="note">Read at the last deploy, 10 Oct 09:12. To add a unit, copy <span class="mono">departments/_template/</span> and deploy.</p></div>
+    <div class="blk"><h2 class="h2">Demo sandbox</h2><div class="rows"><div class="rw"><span><b>Reset demo data</b><span class="sub">Wipes the demo sandbox and restarts its scripted scenario. Live data is never touched.</span></span><button class="btn ghost sm" type="button" data-act="demoreset">Reset</button>${st.confirm === 'demo' ? '<div class="confirm"><span>Reset the demo sandbox now?</span><span class="row"><button class="btn danger sm" type="button" data-act="demoyes">Reset demo</button><button class="btn ghost sm" type="button" data-act="unconfirm">Keep it</button></span></div>' : ''}</div></div></div>`;
+}
+
+const PAGES = {setup:pgSetup, agents:pgAgents, models:pgModels, units:pgUnits, office:pgOffice, spending:pgSpending, notify:pgNotify, access:pgAccess, problems:pgProblems, data:pgData};
+
+/* ================= render ================= */
+function counts(){
+  const todo = checklist().filter(i => !i.done).length;
+  const miss = AGENTS.filter(a => a.kind === 'llm' && !usable(a.prov)).length;
+  $('#c-setup').textContent = todo || '';
+  $('#c-agents').textContent = miss || '';
+  $('#c-problems').textContent = PROBLEMS.length || '';
+  const bp = $('#barProb'); bp.hidden = !PROBLEMS.length;
+  $('.bp-n', bp).textContent = PROBLEMS.length; $('.bp-t', bp).textContent = PROBLEMS.length === 1 ? 'problem' : 'problems';
+  bp.setAttribute('aria-label', `${PROBLEMS.length} open problem${PROBLEMS.length === 1 ? '' : 's'}`);
+}
+function render(){
+  $$('.pg').forEach(s => { s.hidden = s.dataset.page !== st.page; });
+  $$('.nl').forEach(a => a.setAttribute('aria-current', a.dataset.nav === st.page ? 'page' : 'false'));
+  $('#pg-' + st.page).innerHTML = PAGES[st.page]();
+  counts();
+}
+function rerenderAgent(id, focusSel){
+  const a = AGENTS.find(x => x.id === id); const el = document.getElementById('ag-' + id.replace('.', '-'));
+  if (!el) return render();
+  el.outerHTML = agentCard(a);
+  counts();
+  if (focusSel) { const f = $(focusSel); if (f && !f.disabled) f.focus(); }
+}
+function setPage(p){
+  if (!PAGES[p]) p = 'setup';
+  st.page = p;
+  if (location.hash.slice(1) !== p) { try { history.replaceState(null, '', '#' + p); } catch (e) { /* ignore */ } }
+  render();
+  window.scrollTo(0, 0);
+}
+function go(target){
+  const [page, sub] = target.split(':');
+  if (page === 'units' && sub) st.unit = sub.split('.')[0];
+  setPage(page);
+  if (!sub) return;
+  requestAnimationFrame(() => {
+    let el = null;
+    if (page === 'agents') el = document.getElementById('ag-' + sub.replace('.', '-'));
+    else if (page === 'notify') el = document.getElementById(sub);
+    else el = $(`[data-set="${sub}"]`);
+    if (!el) return;
+    el.scrollIntoView({block:'start', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+    const setBtn = $('[data-act="edit"]', el);
+    if (setBtn && setBtn.textContent.trim() === 'Set') openEditor(setBtn);
+  });
+}
+function openEditor(btn){
+  const card = btn.closest('.set'); const f = $('form.set-edit', card);
+  $$('form.set-edit').forEach(x => { if (x !== f) x.hidden = true; });
+  f.hidden = false; const first = $('input,select,textarea', f); if (first) first.focus();
+}
+
+let toastT = null;
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3400);
+}
+async function copyText(text, targetId){
+  try { await navigator.clipboard.writeText(text); toast('Copied.'); }
+  catch (e) {
+    const el = targetId && document.getElementById(targetId);
+    if (el) { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    toast('Your browser blocked copying. The text is selected, so copy it yourself.');
+  }
+}
+
+/* ================= dialog ================= */
+let lastFocus = null;
+function openDialog(html){
+  lastFocus = document.activeElement;
+  const d = $('#dlg'); d.innerHTML = html; d.hidden = false; $('#scrim').hidden = false;
+  const f = $('input,select,button', d); if (f) f.focus();
+}
+function closeDialog(){
+  $('#dlg').hidden = true; $('#scrim').hidden = true; $('#dlg').innerHTML = '';
+  if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
+}
+function tokenDialog(){
+  openDialog(`<h2 id="dlg-t">Create a machine token</h2>
+    <form id="tokform" novalidate>
+      <label class="fld">Name<input name="name" id="tok-name" placeholder="e.g. Home PC" autocomplete="off"></label>
+      <label class="fld">Used by<select name="kind" id="tok-kind"><option>Runner on your PC</option><option>Phone bridge</option><option>MCP client</option></select></label>
+      <p class="err" hidden></p>
+      <div class="row"><button class="btn primary" type="submit">Create token</button><button class="btn ghost" type="button" data-act="dlgclose">Cancel</button></div>
+    </form>`);
+}
+
+/* ================= events ================= */
+document.addEventListener('click', e => {
+  const link = e.target.closest('a[href^="#"]');
+  if (link && PAGES[link.getAttribute('href').slice(1)]) { e.preventDefault(); setPage(link.getAttribute('href').slice(1)); return; }
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const act = b.dataset.act; const aid = b.dataset.agent; const i = Number(b.dataset.i);
+  const agent = aid ? AGENTS.find(a => a.id === aid) : null;
+  switch (act) {
+    case 'go': go(b.dataset.go); break;
+    case 'edit': openEditor(b); break;
+    case 'cancel': { const f = b.closest('form'); f.hidden = true; $('.err', f).hidden = true; break; }
+    case 'unsched': {
+      const s = getSet(b.dataset.id); const x = (s.sched || []).find(y => y.from === b.dataset.from);
+      s.sched = s.sched.filter(y => y !== x);
+      logChange(SCOPE_NAME[b.dataset.id.split('.')[0]], s.label, `cancelled the change to ${fmtVal(s, x.v)}`, x.from);
+      render(); toast(`Cancelled. ${s.label} stays as it is.`); break;
+    }
+    case 'addlift': { const wrap = $('.lifts', b.closest('form')); wrap.insertAdjacentHTML('beforeend', liftRow({name:'', kg:''})); $('.lift:last-child input', wrap).focus(); break; }
+    case 'rmlift': { const wrap = b.closest('.lifts'); if ($$('.lift', wrap).length > 1) b.closest('.lift').remove(); else $$('input', b.closest('.lift')).forEach(x => { x.value = ''; }); break; }
+    case 'month': st.month = addMonth(st.month, Number(b.dataset.k)); st.limEdit = false; st.limDraft = null; render(); break;
+    case 'limcopy': st.limDraft = clone(LIMITS[addMonth(st.month, -1)]); st.limEdit = true; render(); toast('Filled in from last month. Check them, then save.'); break;
+    case 'limnew': st.limDraft = {cats:{}, total:null}; st.limEdit = true; render(); break;
+    case 'limedit': st.limDraft = clone(LIMITS[st.month]); st.limEdit = true; render(); break;
+    case 'limcancel': st.limEdit = false; st.limDraft = null; render(); break;
+    case 'up': case 'down': {
+      const j = act === 'up' ? i - 1 : i + 1; const d = agent.draft; [d[i], d[j]] = [d[j], d[i]];
+      rerenderAgent(aid, `[data-act="${act}"][data-agent="${aid}"][data-i="${j}"]`); break;
+    }
+    case 'rmprov': agent.draft.splice(i, 1); rerenderAgent(aid); break;
+    case 'revert': agent.draft = clone(agent.prov); rerenderAgent(aid); break;
+    case 'saveag': {
+      agent.prov = clone(agent.draft);
+      logChange('Agents', agent.name, agent.prov.map(x => `${PROVIDERS[x.p].name}${x.m ? ' (' + modelOf(x.p, x.m).name + ')' : ''}`).join(', then ') || 'no providers', TODAY);
+      render(); toast(`Saved. ${agent.name} uses this list from its next job.`); break;
+    }
+    case 'bulk': {
+      const [p, id] = $('#bulk').value.split('|'); const m = modelOf(p, id); const done = [], skipped = [];
+      AGENTS.filter(a => a.kind === 'llm' && !usable(a.prov)).forEach(a => {
+        if (a.needs.some(n => !m[n])) { skipped.push(a.name); return; }
+        const list = clone(a.prov); const hit = list.find(x => x.p === p);
+        if (hit) hit.m = id; else list.push({p, m:id});
+        a.prov = list; a.draft = clone(list); done.push(a.name);
+      });
+      if (done.length) logChange('Agents', joinAnd(done), `${m.name} added`, TODAY);
+      render();
+      toast(done.length ? `Saved. ${joinAnd(done)} now use ${m.name}.${skipped.length ? ` Skipped ${joinAnd(skipped)}: it can’t do everything they need.` : ''}` : `${m.name} can’t do everything ${joinAnd(skipped)} need${skipped.length === 1 ? 's' : ''}. Nothing changed.`);
+      break;
+    }
+    case 'addmodel': modelDialog(null); break;
+    case 'editmodel': modelDialog(MODELS.find(m => mkey(m) === b.dataset.key)); break;
+    case 'trymodel': {
+      const m = MODELS.find(x => mkey(x) === b.dataset.key);
+      if (m.p === 'claude-local' && !localOn()) toast(`Your PC is offline, so ${m.name} can’t be tried yet.`);
+      else if (!keySet(m.p)) toast(`The ${PROVIDERS[m.p].name} key is not set, so ${m.name} can’t be tried. See Spending.`);
+      else toast(`${m.name} answered a one-line test in 0.8 s. It cost under $0.001.`);
+      break;
+    }
+    case 'retiremodel': st.confirm = 'model:' + b.dataset.key; render(); break;
+    case 'retireyes': { const m = MODELS.find(x => mkey(x) === b.dataset.key); m.retired = true; st.confirm = null; logChange('Models', m.name, 'retired', TODAY); render(); toast(`Retired ${m.name}.`); break; }
+    case 'restoremodel': { const m = MODELS.find(x => mkey(x) === b.dataset.key); m.retired = false; logChange('Models', m.name, 'restored', TODAY); render(); toast(`Restored ${m.name}. Agents can choose it again.`); break; }
+    case 'unit': st.unit = b.dataset.unit; st.limEdit = false; render(); break;
+    case 'copy': copyText(b.dataset.text, b.dataset.target); break;
+    case 'subscribe': toast('In the real panel your browser asks for permission here, then this device appears in the list.'); break;
+    case 'testpush': toast(`Test push sent to ${DEVICES.length === 1 ? '1 device' : DEVICES.length + ' devices'}.`); break;
+    case 'rmdevice': DEVICES = DEVICES.filter(d => d.id !== b.dataset.id); render(); toast('Removed. That device gets no more pushes.'); break;
+    case 'newtoken': tokenDialog(); break;
+    case 'dlgclose': closeDialog(); break;
+    case 'revoke': st.confirm = 'tok:' + b.dataset.id; render(); break;
+    case 'revokeyes': { const t = TOKENS.find(x => x.id === b.dataset.id); TOKENS = TOKENS.filter(x => x !== t); st.confirm = null; render(); toast(`Revoked ${t.name}.`); break; }
+    case 'unconfirm': st.confirm = null; render(); break;
+    case 'retry': PROBLEMS = PROBLEMS.filter(p => p.id !== b.dataset.id); render(); toast('Retried. The job is back in the Finance analyst’s queue.'); break;
+    case 'resolve': PROBLEMS = PROBLEMS.filter(p => p.id !== b.dataset.id); render(); toast('Marked resolved.'); break;
+    case 'export': toast('In the real panel this downloads a backup file.'); break;
+    case 'demoreset': st.confirm = 'demo'; render(); break;
+    case 'demoyes': st.confirm = null; render(); toast('Demo sandbox reset. The scenario starts again.'); break;
+  }
+});
+
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.change === 'model') {
+    const a = AGENTS.find(x => x.id === t.dataset.agent); a.draft[Number(t.dataset.i)].m = t.value;
+    rerenderAgent(a.id, '#' + CSS.escape(t.id));
+  } else if (t.dataset.change === 'addprov' && t.value) {
+    const a = AGENTS.find(x => x.id === t.dataset.agent); a.draft.push({p:t.value, m:''});
+    rerenderAgent(a.id);
+  } else if (t.id === 'mf-p') {
+    $('#mf-prices').hidden = t.value === 'claude-local';
+  } else if (t.id === 'own-total') {
+    const tot = $('#total-in'); tot.disabled = !t.checked; if (t.checked) tot.focus();
+  }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.hasAttribute('data-date')) { const h = $('.hint', t.closest('form')); if (h) h.hidden = !(t.value && t.value < TODAY); }
+});
+document.addEventListener('submit', e => {
+  const f = e.target; e.preventDefault();
+  if (f.dataset.form) saveSetting(f.dataset.form, f);
+  else if (f.dataset.limits) saveLimits(f);
+  else if (f.getAttribute('id') === 'modelform') saveModel(f);
+  else if (f.getAttribute('id') === 'tokform') {
+    const name = f.elements.name.value.trim(); const err = $('.err', f);
+    if (!name) { err.textContent = 'Give the token a name, so you know which machine uses it.'; err.hidden = false; return; }
+    const bytes = new Uint8Array(20); crypto.getRandomValues(bytes);
+    const tok = 'lo_' + Array.from(bytes, x => x.toString(16).padStart(2, '0')).join('');
+    TOKENS.push({id:'t' + Date.now(), name, kind:f.elements.kind.value, created:TODAY, used:'Never'});
+    render();
+    $('#dlg').innerHTML = `<h2 id="dlg-t">Copy this token now</h2>
+      <p class="help">This is the only time it is shown. The app keeps only a hash, so a lost token can be replaced but never shown again.</p>
+      <code class="secret" id="tok-val">${tok}</code>
+      <div class="row"><button class="btn ghost" type="button" data-act="copy" data-text="${tok}" data-target="tok-val">Copy</button><button class="btn primary" type="button" data-act="dlgclose">Done</button></div>`;
+    $('#dlg [data-act="copy"]').focus();
+  }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dlg').hidden) closeDialog(); });
+$('#scrim').addEventListener('click', closeDialog);
+
+function setMode(demo){
+  st.demo = demo;
+  $('#m-live').setAttribute('aria-pressed', String(!demo));
+  $('#m-demo').setAttribute('aria-pressed', String(demo));
+  $('#band').hidden = !demo;
+}
+$('#m-live').addEventListener('click', () => setMode(false));
+$('#m-demo').addEventListener('click', () => setMode(true));
+
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (PAGES[h] && h !== st.page) setPage(h); });
+setPage(PAGES[location.hash.slice(1)] ? location.hash.slice(1) : 'setup');
+})();
+</script>

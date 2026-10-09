@@ -1,0 +1,12 @@
+id: extracurricular
+name: Extracurricular
+color: "#B48CFF"
+description: Clubs, events, activities, projects, volunteering and anything for the resume. Not set up yet, so it only files the mail it receives.
+parent: null
+mail_agent: clerk
+shares: []
+inputs: []
+schedule: []
+mail_kinds:
+  brief_line: { urgency: low }
+  default: { urgency: normal }

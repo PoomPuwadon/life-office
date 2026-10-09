@@ -1,0 +1,12 @@
+id: education
+name: Education
+color: "#5B9BFF"
+description: Courses, classes, grades, scores, exams, assignments, deadlines and study. Not set up yet, so it only files the mail it receives.
+parent: null
+mail_agent: clerk
+shares: []
+inputs: []
+schedule: []
+mail_kinds:
+  brief_line: { urgency: low }
+  default: { urgency: normal }

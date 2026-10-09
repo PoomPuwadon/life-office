@@ -1,0 +1,42 @@
+// Worker "life-office": the web app, behind Cloudflare Access.
+// Before the first deploy, create the databases, buckets and queues (see
+// README) and put the database ids below.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "life-office",
+  "main": "core/src/web.ts",
+  "compatibility_date": "2026-08-22",
+  "compatibility_flags": ["nodejs_compat"],
+  "alias": {
+    "@life/registry": "./generated/registry.ts",
+    "@life/core": "./core/src/contract.ts"
+  },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "none",
+    "run_worker_first": ["/api/*", "/demo/api/*"]
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "life-office", "database_id": "00000000-0000-0000-0000-000000000001", "migrations_dir": "generated/migrations" },
+    { "binding": "DEMO_DB", "database_name": "life-office-demo", "database_id": "00000000-0000-0000-0000-000000000002", "migrations_dir": "generated/migrations" }
+  ],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "life-office-files" }],
+  "queues": {
+    "producers": [
+      { "binding": "ENGINE_Q", "queue": "lo-engine" },
+      { "binding": "WORK_Q", "queue": "lo-work" }
+    ],
+    "consumers": [
+      { "queue": "lo-engine", "max_batch_size": 10, "max_batch_timeout": 0, "max_concurrency": 1, "max_retries": 10 },
+      { "queue": "lo-work", "max_batch_size": 1, "max_batch_timeout": 0, "max_concurrency": 5, "max_retries": 3 }
+    ]
+  },
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": "",
+    "MACHINE_URL": ""
+  },
+  "observability": { "enabled": true }
+}

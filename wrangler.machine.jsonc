@@ -1,0 +1,25 @@
+// Worker "life-office-machine": machine endpoints on their own workers.dev
+// address, not behind the login. Uses the same database and queues.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "life-office-machine",
+  "main": "core/src/machine.ts",
+  "compatibility_date": "2026-08-22",
+  "compatibility_flags": ["nodejs_compat"],
+  "alias": {
+    "@life/registry": "./generated/registry.ts",
+    "@life/core": "./core/src/contract.ts"
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "life-office", "database_id": "00000000-0000-0000-0000-000000000001", "migrations_dir": "generated/migrations" }
+  ],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "life-office-files" }],
+  "queues": {
+    "producers": [
+      { "binding": "ENGINE_Q", "queue": "lo-engine" },
+      { "binding": "WORK_Q", "queue": "lo-work" }
+    ]
+  },
+  "vars": {},
+  "observability": { "enabled": true }
+}
