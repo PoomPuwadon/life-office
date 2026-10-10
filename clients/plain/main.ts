@@ -62,10 +62,30 @@ async function renderTray(): Promise<void> {
     <button type="button" data-dismiss="${esc(m.id)}">${m.actions?.length ? 'Dismiss' : 'Mark as read'}</button>
     <button type="button" data-reply="${esc(m.id)}">Reply</button>
   </div>`;
+  // The tray is redrawn on every event: keep what I have typed into an answer, and where I was typing.
+  const edited = new Map<string, string>();
+  $('#s-tray').querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('form[data-action] [data-type][data-edited]').forEach(el => {
+    edited.set(el.id, el.type === 'checkbox' ? String((el as HTMLInputElement).checked) : el.value);
+  });
+  const focused = document.activeElement?.closest('#s-tray') ? document.activeElement.id : null;
   $('#s-tray').innerHTML = `<h2>My tray</h2>
     <h3>Incoming (${t.incoming.length})</h3>${t.incoming.map(mail).join('') || '<p class="muted">Nothing waiting for you.</p>'}
     <h3>Outgoing, waiting for a carrier (${t.outgoing.length})</h3>
     ${t.outgoing.length ? `<ul>${t.outgoing.map((m: any) => `<li>${esc(m.subject)} → ${esc(trayName(m.to_tray))}</li>`).join('')}</ul>` : '<p class="muted">Nothing waiting.</p>'}`;
+  for (const [id, v] of edited) {
+    const el = document.getElementById(id) as HTMLInputElement | null;
+    if (!el) continue;
+    if (el.type === 'checkbox') el.checked = v === 'true'; else el.value = v;
+    el.dataset.edited = '1';
+  }
+  if (focused) document.getElementById(focused)?.focus();
+}
+
+for (const type of ['input', 'change']) {
+  document.addEventListener(type, ev => {
+    const el = ev.target as HTMLElement;
+    if (el.closest?.('#s-tray form[data-action]')) el.dataset.edited = '1';
+  });
 }
 
 function renderSend(): void {

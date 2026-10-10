@@ -1,0 +1,22 @@
+id: finance
+name: Finance
+color: "#3FB28F"
+# The chief of staff routes mail by this description.
+description: Spending and money going out. Bank transfer slips, receipts, purchases, bills and payments, what each one was for, and the monthly budget per category.
+parent: null
+mail_agent: bookkeeper
+shares: []
+# K PLUS slips that the phone's folder sync uploads to the slips bucket
+# (bound as BUCKET_SLIPS in wrangler.jsonc).
+inputs: [{ bucket: slips }]
+schedule:
+  - { job: evening_batch, at_setting: batch_time }
+  - { job: month_close, at: "00:30", on: 1 }
+mail_kinds:
+  evening_batch: { urgency: normal, push: routine }
+  budget_warning: { urgency: normal }
+  budget_reached: { urgency: urgent }
+  slip_unreadable: { urgency: normal }
+  mail_reply: { urgency: normal }
+  brief_line: { urgency: low }
+  default: { urgency: normal }

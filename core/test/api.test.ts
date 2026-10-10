@@ -1,6 +1,7 @@
 import { SELF } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { machineRouter } from '../src/api/machine';
+import { getRegistry } from '../src/ctx';
 import { resetDb, testEnv } from './harness';
 
 const api = async (path: string, init: RequestInit & { json?: unknown } = {}) => {
@@ -26,7 +27,9 @@ describe('web API', () => {
     const { status, body } = await api('/api/state');
     expect(status).toBe(200);
     expect(body.source).toBe('live');
-    expect(body.units.map((u: { id: string }) => u.id).sort()).toEqual(['education', 'extracurricular', 'hq', 'sample']);
+    // Every folder (whatever departments exist) plus the test fixture.
+    expect(body.units.map((u: { id: string }) => u.id).sort()).toEqual(getRegistry().units.map(u => u.id).sort());
+    expect(body.units.map((u: { id: string }) => u.id)).toEqual(expect.arrayContaining(['hq', 'sample']));
     expect(body.places.map((p: { id: string }) => p.id)).toEqual(expect.arrayContaining(['hq', 'lounge', 'gym', 'archive', 'unit:sample']));
     expect(body.carriers.length).toBe(2);
     expect(body.agents.every((a: { state: string }) => a.state === 'resting')).toBe(true);

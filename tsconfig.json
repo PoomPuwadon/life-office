@@ -18,5 +18,5 @@
     }
   },
   "include": ["core/src", "departments", "hq", "generated/registry.ts"],
-  "exclude": ["departments/_template", "generated/registry.test.ts"]
+  "exclude": ["departments/_template", "departments/*/test", "generated/registry.test.ts"]
 }

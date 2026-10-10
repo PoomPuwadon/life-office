@@ -57,7 +57,7 @@ describe('the daily brief', () => {
     await tick(h.ctx);
     await h.run(20 * 60_000);
     const requests = await all(h.ctx, "SELECT id FROM mail WHERE thread_id = 'brief:2026-10-12' AND kind = 'request'");
-    expect(requests.length).toBe(3); // education, extracurricular, sample
+    expect(requests.length).toBe(h.ctx.reg.trayUnits().filter(u => u.id !== 'hq').length); // every unit with a tray
     h.t = Date.parse('2026-10-12T03:31:00Z');
     await tick(h.ctx);
     await h.run(10 * 60_000);
