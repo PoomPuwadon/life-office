@@ -18,6 +18,9 @@ Rules:
   and talks only to `/demo/api`.
 - The admin panel draws a unit's settings from its `settings.ts` definitions,
   so a new unit needs no client change. Nothing in a client names a department.
+- Mail action forms are drawn from the action's input schema; `args.defaults`
+  pre-fills fields and `args.choices` ({field: [{id, name}]}) turns text fields
+  into lists. The plain client keeps what I have typed when the tray is redrawn.
 - `docs/admin-panel-mockup.html` is the admin panel's design reference only; its
   code is not reused.
 - App icons are drawn in code by `scripts/build-clients.ts`; there are no image

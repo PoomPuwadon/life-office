@@ -79,8 +79,9 @@ me.
 - `core/src/` headless core: `engine.ts` (only writer of carriers, trips,
   agents, mail status), `jobs/`, `providers/`, `mail.ts`, `data.ts` (records,
   memory, files), `settings.ts`, `streaks.ts`, `notify.ts`, `cron.ts`,
-  `demo.ts`, `auth.ts`, `api/` (web and machine routes), `contract.ts` (what a
-  unit folder implements, imported as `@life/core`).
+  `demo.ts`, `auth.ts`, `buckets.ts` (upload buckets), `api/` (web and machine
+  routes), `contract.ts` (what a unit folder implements, imported as
+  `@life/core`).
 - `core/migrations/` core schema. `core/test/` tests, harness and the
   test-only `fixtures/departments/sample` unit.
 - `hq/` chief of staff. `departments/<id>/` units; `_template` is copied for
@@ -107,11 +108,16 @@ me.
   changes in its §14 win over the spec).
 - Built: core, HQ (routing, brief), `_template`, Education and
   Extracurricular shells, plain client (`/`), admin panel (`/admin/`),
-  installable app and push, README. 31 tests pass; type check clean.
-- Current phase: **2 (Finance), not started.** First step: show me the Finance
-  design (records, settings, actions, batch, budget, board, and the core
-  change for bucket uploads) before writing it.
-- Sample K PLUS slips: I will supply them later in phase 2.
+  installable app and push, README.
+- Current phase: **2 (Finance), built and waiting for my check.** Design and
+  decisions: `docs/PLAN.md` §15 and `departments/finance/CLAUDE.md`. Core
+  change: upload buckets (`core/src/buckets.ts`, queue `lo-uploads`). 57 tests
+  pass; type check clean. R2 events don't reach a queue in local dev: use the
+  scan (admin, Data, Check now).
+- Left in phase 2: tune the slip prompt on my sample K PLUS slips (real model,
+  ask about cost first), then the on-account part (bucket, queue,
+  notification rule, folder sync, one real slip end to end).
+- GitHub: `PoomPuwadon/life-office`; push at milestones.
 - Cloudflare account not set up yet: Access and queue-lateness checks happen
   before the first deploy.
 - Undecided, do not build:

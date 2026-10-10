@@ -25,6 +25,8 @@ What this unit looks after. (Replace this.)
 | `board.ts` | the unit's screen as neutral widgets |
 | `tools.ts` | optional: tools only this unit's agents use |
 | `schema.sql`, `migrations/` | optional: tables of its own (otherwise use records) |
+| `lib/` | optional: helpers its own files share (not scanned by the registry) |
+| `test/*.test.ts` | its tests; `npm test` runs them with the fake provider |
 
 ## Rules
 
@@ -35,6 +37,14 @@ What this unit looks after. (Replace this.)
 - Never put personal values (budgets, goals, targets) in code. Declare a
   setting and enter the value in the admin panel.
 - Make every job safe to repeat: give records and mail a `key`.
+- Upload inputs: `inputs: [{bucket: <name>}]` needs an R2 binding
+  `BUCKET_<NAME>` in `wrangler.jsonc` and a handler with source
+  `bucket:<name>`; it receives a `BucketItem` (the object, already in the
+  core's files).
+- Mail actions can pre-fill answers: put `defaults` ({field: value}) and
+  `choices` ({field: [{id, name}]}) in the action's `args`.
+- A plain `Error` thrown from a form's `save` or an action's `apply` is shown
+  to me as its message.
 - Models are chosen per agent in the admin panel. The agent file only lists the
   provider order.
 
@@ -48,5 +58,6 @@ Nothing yet.
 
 ## How to test
 
-Copy the folder, run `npm test`. `core/test/registry.test.ts` checks that every
-unit folder is valid.
+Copy the folder, run `npm test` (`npm run gen` checks that every unit folder is
+valid). Put the unit's own tests in `test/`; `departments/finance/test/` shows
+how to drive jobs, mail and the clock with the core's test harness.

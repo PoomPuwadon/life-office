@@ -1,13 +1,13 @@
 # Life Office: build plan
 
-Status: **approved 10 Oct 2026.** Phase 1 approved 10 Oct 2026; phase 2 (Finance) next. The spec is
+Status: **approved 10 Oct 2026.** Phase 1 approved 10 Oct 2026; phase 2 (Finance) built, waiting for your check (§15). The spec is
 `docs/SPEC.md`; section numbers below (§) refer to it.
 
 Contents: 1 shape of the system, 2 what I checked already, 3 folder layout,
 4 database schema, 5 API, 6 the department contract, 7 how the moving parts
 work, 8 dependencies, 9 expected monthly cost, 10 phases, 11 your answers,
 12 how I read some unclear points, 13 the admin panel, 14 changes to the
-spec.
+spec, 15 phase 2 (Finance).
 
 ---
 
@@ -27,7 +27,7 @@ spec.
    D1  life-office-demo   demo sandbox, same schema, never touches live
    R2  life-office-files  attachments and uploads
    R2  life-office-slips  slip images from the phone (phase 2)
-   Queues  lo-engine (timers and state changes)  lo-work (agent jobs)  lo-slips (R2 events)
+   Queues  lo-engine (timers and state changes)  lo-work (agent jobs)  lo-uploads (R2 events)
 ```
 
 - **Core** (`core/`) is a database plus an API. It imports only the
@@ -330,6 +330,7 @@ type Event = { id: number; at: string; type: string; source: 'live' | 'demo';
 | `POST /api/mail` | `{to: 'office' \| 'unit:<id>', kind?, subject, body, attachments?: fileId[], urgency?}` | `{mail}`, waiting in my outgoing pile |
 | `POST /api/mail/:id/actions` | `{action, input}` or `{dismiss: true}` | `{mail}` |
 | `POST /api/files` | raw body, `content-type`, `x-filename` | `{id, name, content_type, size}` |
+| `GET /api/buckets` · `POST /api/buckets/:input/scan` | | declared upload buckets; the scan reads anything not read yet, `{listed, queued}` (§15) |
 | `GET /api/files/:id` | | the file |
 | `GET /api/forms` | | `[{unit, id, title, schema}]` |
 | `POST /api/forms/:unit/:form` | form values | `{record}` (no carrier, no model) |
@@ -365,7 +366,7 @@ The admin panel adds a few more endpoints; see §13.
 
 Slip images never pass through a Worker on the way in. The phone writes to the
 slips bucket with an R2 token scoped to that bucket. The bucket's
-object-created event goes to `lo-slips`.
+object-created event goes to `lo-uploads` (§15).
 
 ## 6. The department contract
 
@@ -671,8 +672,8 @@ same state, and a new unit folder appears without theme changes.
    jobs held with a notice (§7).
 4. **Language:** agents write to you in English. Thai text in your data, such
    as recipient names on slips, stays as it is.
-5. **GitHub:** not yet. I'll keep a local git repository only, so `.gitignore`
-   keeps secrets out from the start. Nothing is pushed anywhere.
+5. **GitHub:** the repository is on GitHub (`PoomPuwadon/life-office`). From
+   phase 2, commits are pushed at milestones. `.gitignore` keeps secrets out.
 
 The gain rate (spec §12) is entered in the admin panel in phase 3, so I'll
 ask for it then.
@@ -849,3 +850,46 @@ it, this list wins.
 | 10 Oct 2026 | §8 "The default for Claude agents is `claude-local, anthropic-api`" | The provider order stays as the default, but no model is chosen for you. You pick each model in the admin panel; until then the agent's jobs are held with a notice. |
 | 10 Oct 2026 | "Model capabilities: keep a small hand-written table"; §8 "Fail at build time…" | The table lives in the database and is managed on the admin panel's Models page. `config/models.yaml` only seeds it. The capability check happens when you save, not at build time. |
 | 10 Oct 2026 | §15 "A setup page in the plain client" | There is no setup page in the plain client. Everything you enter yourself is entered in the admin panel (`clients/admin/`, at `/admin`). |
+
+## 15. Phase 2 (Finance)
+
+Agreed 10 Oct 2026. Finance's own notes are `departments/finance/CLAUDE.md`.
+
+**Checked first: R2 events in local dev.** They do not reach a queue (wrangler
+4.149.0: a local bucket write produced no queue message, while a message sent by
+hand was consumed; the local R2 code has no event emitter, and notification
+rules live on the account, not in `wrangler.jsonc`). So the core has a direct
+entry point (`handleBucketEvent`, used by tests) and a scan.
+
+**Core change: upload buckets** (generic; the core never names a department).
+- A unit declares `inputs: [{bucket: <name>}]` and handles the source
+  `bucket:<name>`. The binding is `BUCKET_<NAME>` in `wrangler.jsonc`;
+  `npm run gen` maps it to the bucket's name and fails if it is missing.
+- Events go to one queue, `lo-uploads` (the plan's `lo-slips`, renamed because
+  it serves any declared bucket). The core copies each new object into its
+  files (deduped by SHA-256), hands the unit a `BucketItem`, and marks the
+  object done, so a repeat delivery does nothing. Deletions are only logged.
+- `POST /api/buckets/:input/scan` lists a bucket and queues events for
+  anything not read yet: local dev, missed events, slips from before the rule.
+  The admin panel's Data page has a **Check now** button for it.
+- Events: `bucket.received`, `bucket.ignored`, `bucket.scanned`.
+- No schema change.
+
+**Other agreed changes outside Finance's folder.**
+- Mail action args may carry `defaults` (pre-fill) and per-field `choices`;
+  the shared form renderer draws them.
+- A plain `Error` thrown by a unit's form `save` or action `apply` is shown as
+  a 400 with its message, not a server error.
+- `departments/*/test/` runs with `npm test`, so a unit's tests go with it.
+- Core tests that listed departments by hand now read the registry.
+- Plain client: the tray kept being redrawn under me while I typed an answer;
+  it now keeps edited fields and focus.
+
+**Decisions.** Every batch mail stays until each line is answered or the mail
+is dismissed. Queue name `lo-uploads`; slips copied into the files bucket;
+pace warnings from day 8; THB only; warnings for the current month only.
+
+**Left for the end of phase 2.** Tuning the reading prompt on the sample slips
+(with a real model, after asking about cost), and the on-account part: the
+bucket, the queue, the notification rule, the phone's folder sync, and one
+real slip end to end.
