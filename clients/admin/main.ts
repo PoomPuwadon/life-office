@@ -316,7 +316,7 @@ async function pgSpending(): Promise<string> {
   const pct = sp.cap_usd ? Math.min(100, Math.round((sp.today_usd / sp.cap_usd) * 100)) : 0;
   const secrets = [
     ...status.providers.filter((p: any) => p.key).map((p: any) => ({ name: p.name, secret: p.key, set: p.key_set })),
-    ...(status.services ?? []).map((s: any) => ({ name: `${s.service}, for ${s.unit_name}`, secret: s.secret, set: s.set })),
+    ...(status.services ?? []).map((s: any) => ({ name: `${s.service.charAt(0).toUpperCase()}${s.service.slice(1)}, for ${s.unit_name}`, secret: s.secret, set: s.set })),
     { name: 'Push keys', secret: 'VAPID_PRIVATE_KEY', set: status.secrets.VAPID_PRIVATE_KEY && status.secrets.VAPID_PUBLIC_KEY },
   ];
   const models = cache.models ?? (await api.get('/models')).models;
