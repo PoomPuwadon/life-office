@@ -893,3 +893,21 @@ pace warnings from day 8; THB only; warnings for the current month only.
 (with a real model, after asking about cost), and the on-account part: the
 bucket, the queue, the notification rule, the phone's folder sync, and one
 real slip end to end.
+
+**First deploy (10–11 Oct 2026).** Live at `life-office.poom-t07.workers.dev`
+(behind Access, team `small-frog-e067`) and `life-office-machine.poom-t07.workers.dev`
+(tokens, `/health` open). Checked: Access sends a stranger to the login on
+every web path; the machine Worker answers without one; the installed app needed
+`crossorigin="use-credentials"` on its manifest link; push works. Slip sync
+works through Round Sync (an Alias remote pointing at `slips:life-office-slips`,
+because a bucket-only token can't list buckets); the 592 old slips the first
+sync uploaded were removed from the app before any model was chosen, and are
+remembered so they are never read. Models must be chosen on each agent's
+**Anthropic API** row; the "your PC" row stays unavailable until phase 5.
+
+**Trip lateness, measured on the account.** Queue delays: 2.4 s late on
+average (18 trips, worst 7.7 s), over the ~1 s line, so waits moved to the
+Engine Durable Object's alarms (§2's fallback): 0.95 s on average (12 trips,
+worst 3.4 s). The rest is the engine's own database calls while messages wait
+their turn. Left as is for now; trim the engine's reads in phase 6, when the
+3D office animates trips.
