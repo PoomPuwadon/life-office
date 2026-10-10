@@ -103,20 +103,15 @@ me.
 
 ## Status
 
-- Current phase: **1 (core) built, waiting for my check.** Plan approved 10
-  Oct 2026 (`docs/PLAN.md`; agreed spec changes in its §14 win over the spec).
-- Done: core (engine, jobs, providers with API path and fake, spend cap,
-  problems, notices, push, settings, models, streaks, memory, demo, auth, web
-  and machine APIs), HQ (routing, brief), `_template`, Education and
+- Phase 1 (core) **approved 10 Oct 2026.** Plan: `docs/PLAN.md` (agreed spec
+  changes in its §14 win over the spec).
+- Built: core, HQ (routing, brief), `_template`, Education and
   Extracurricular shells, plain client (`/`), admin panel (`/admin/`),
   installable app and push, README. 31 tests pass; type check clean.
-- Checked locally: mail makes its real trip with real queue delays (within
-  about 0.1 s), an agent is called from rest, walks back and starts only on
-  arrival; a throwaway copy of `_template` appeared everywhere and vanished
-  cleanly when deleted.
-- Open question for me: `@cloudflare/vitest-pool-workers` is deprecated and
-  renamed `@cloudflare/vitest-plugin`; switching counts as a dependency change.
-- Next after my check: phase 2 (Finance).
+- Current phase: **2 (Finance), not started.** First step: show me the Finance
+  design (records, settings, actions, batch, budget, board, and the core
+  change for bucket uploads) before writing it.
+- Sample K PLUS slips: I will supply them later in phase 2.
 - Cloudflare account not set up yet: Access and queue-lateness checks happen
   before the first deploy.
 - Undecided, do not build:

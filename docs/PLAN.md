@@ -1,6 +1,6 @@
 # Life Office: build plan
 
-Status: **approved 10 Oct 2026.** Phase 1 built and waiting for your check. The spec is
+Status: **approved 10 Oct 2026.** Phase 1 approved 10 Oct 2026; phase 2 (Finance) next. The spec is
 `docs/SPEC.md`; section numbers below (§) refer to it.
 
 Contents: 1 shape of the system, 2 what I checked already, 3 folder layout,
@@ -576,7 +576,7 @@ Every one needs your approval here. I will ask before adding any other.
 | `@block65/webcrypto-web-push` | Workers | Web Push encryption and VAPID using Web Crypto, works on Workers |
 | `wrangler` | dev | dev server, migrations, deploy |
 | `typescript` | dev | types |
-| `vitest@4`, `@cloudflare/vitest-pool-workers` | dev | tests inside the Workers runtime with real D1, R2 and Queues bindings |
+| `vitest@4`, `@cloudflare/vitest-plugin` (renamed from `@cloudflare/vitest-pool-workers`, switch approved 10 Oct 2026) | dev | tests inside the Workers runtime with real D1, R2 and Queues bindings |
 | `esbuild` | dev | bundles the clients |
 | `yaml` | dev | reads `department.yaml`, `places.yaml` and the starting model list at build time only |
 | `@modelcontextprotocol/sdk` | Workers, phase 5 | the MCP endpoint. I'll confirm in phase 5 that it runs statelessly on Workers; if not, I'll write the small JSON-RPC part myself. |
