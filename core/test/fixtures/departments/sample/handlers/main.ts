@@ -27,6 +27,11 @@ const later: JobHandler = {
   async run(ctx) { return ctx.model.text({ prompt: 'later', fake: () => 'done later' }); },
 };
 
+const weeklyNote: JobHandler = {
+  type: 'weekly_note', usesModel: false, patience: 'now', label: 'Writing the weekly note',
+  async run(ctx) { await ctx.step('Wrote the weekly note'); return ctx.today(); },
+};
+
 const ingest: InputHandler = {
   source: 'sample',
   async handle(ctx, item) {
@@ -49,5 +54,14 @@ const upload: InputHandler = {
   },
 };
 
-export const jobs: HandlerModule['jobs'] = [handleMail, briefLine, ask, later];
+export const jobs: HandlerModule['jobs'] = [handleMail, briefLine, ask, later, weeklyNote];
 export const inputs: HandlerModule['inputs'] = [ingest, upload];
+
+/** Calls the pretend service each minute, but only when a test has set it up. */
+export const triggers: HandlerModule['triggers'] = [{
+  id: 'poll', everyMinutes: 1,
+  async run(ctx) {
+    if (!(await ctx.services.status('example')).ready) return;
+    await ctx.services.get('example', '/ping');
+  },
+}];

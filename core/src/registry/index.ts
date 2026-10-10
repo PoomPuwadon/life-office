@@ -4,9 +4,23 @@
 import type {
   ActionDef, BadgeDef, BoardDef, FormDef, InputHandler, JobHandler, SettingDef, StreakDef, ToolDef, TriggerHandler, UnitSummary,
 } from '../contract';
-import type { AgentDef, BucketDef, MailKindDef, PlaceDef, RegistryData, UnitData } from './types';
+import type { AgentDef, BucketDef, MailKindDef, PlaceDef, RegistryData, ServiceDef, UnitData } from './types';
 
 export const HQ = 'hq';
+
+/** The setting that overrides the urgency of one kind of mail a unit sends. */
+export const urgencyKey = (kind: string): string => `mail.${kind}.urgency`;
+const URGENCY_HELP = 'Low never notifies you. Normal waits in your tray, and is listed in the twice-daily summary if this kind is part of it. Urgent notifies your phone as soon as it arrives.';
+
+/** Mail kinds I can set the urgency of: every named kind, except brief lines (they go to the chief, not me). */
+function urgencySettings(u: UnitData): SettingDef[] {
+  return Object.entries(u.mail_kinds ?? {})
+    .filter(([k]) => k !== 'default' && k !== 'brief_line')
+    .map(([k, v]) => ({
+      key: urgencyKey(k), label: `Urgency: ${k.replace(/_/g, ' ')}`, type: 'select' as const, options: ['low', 'normal', 'urgent'],
+      default: v.urgency, agentEditable: true, help: URGENCY_HELP,
+    }));
+}
 export const MY_TRAY = 'hq:me';
 export const CHIEF_TRAY = 'hq:chief';
 
@@ -35,6 +49,7 @@ export class Registry {
   readonly units: UnitData[];
   private byId = new Map<string, UnitData>();
   private agentsById = new Map<string, { agent: AgentDef; unit: UnitData }>();
+  private settingsById = new Map<string, SettingDef[]>();
 
   constructor(data: RegistryData) {
     this.data = data;
@@ -42,6 +57,8 @@ export class Registry {
     for (const u of data.units) {
       this.byId.set(u.id, u);
       for (const a of u.agents) this.agentsById.set(a.id, { agent: a, unit: u });
+      // A unit's own settings, then one urgency per kind of mail it sends.
+      this.settingsById.set(u.id, [...(u.modules.settings?.settings ?? []), ...urgencySettings(u)]);
     }
   }
 
@@ -104,7 +121,8 @@ export class Registry {
   action(unitId: string, id: string): ActionDef | undefined {
     return this.byId.get(unitId)?.modules.actions?.actions?.find(a => a.id === id);
   }
-  settings(unitId: string): SettingDef[] { return this.byId.get(unitId)?.modules.settings?.settings ?? []; }
+  settings(unitId: string): SettingDef[] { return this.settingsById.get(unitId) ?? []; }
+  services(unitId: string): ServiceDef[] { return this.byId.get(unitId)?.services ?? []; }
   streaks(unitId: string): StreakDef[] { return this.byId.get(unitId)?.modules.streaks?.streaks ?? []; }
   badges(unitId: string): BadgeDef[] { return this.byId.get(unitId)?.modules.streaks?.badges ?? []; }
   board(unitId: string): BoardDef | undefined { return this.byId.get(unitId)?.modules.board?.board; }

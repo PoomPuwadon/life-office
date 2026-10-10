@@ -46,15 +46,14 @@ export interface Env {
   OPENAI_API_KEY?: string;
   GOOGLE_GENERATIVE_AI_API_KEY?: string;
   OPENROUTER_API_KEY?: string;
-  LYFTA_API_KEY?: string;
   VAPID_PUBLIC_KEY?: string;
   VAPID_PRIVATE_KEY?: string;
   VAPID_SUBJECT?: string;
   FILE_LINK_SECRET?: string;
 }
 
-/** Secret names the admin panel reports as set or not set. Values are never read out. */
+/** Secret names the admin panel reports as set or not set. Values are never read out. Keys for a unit's outside services come from its department.yaml. */
 export const SECRET_NAMES = [
   'ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GOOGLE_GENERATIVE_AI_API_KEY', 'OPENROUTER_API_KEY',
-  'LYFTA_API_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_PUBLIC_KEY', 'FILE_LINK_SECRET',
+  'VAPID_PRIVATE_KEY', 'VAPID_PUBLIC_KEY', 'FILE_LINK_SECRET',
 ] as const;

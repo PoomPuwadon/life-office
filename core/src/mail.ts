@@ -7,7 +7,8 @@ import type { Ctx } from './ctx';
 import { kick } from './ctx';
 import { fileRefs, writeMemoryIn } from './data';
 import { all, first, placeholders, Tx } from './db';
-import { CHIEF_TRAY, HQ, MY_TRAY } from './registry';
+import { CHIEF_TRAY, HQ, MY_TRAY, urgencyKey } from './registry';
+import { getSetting } from './settings';
 import { bkkDay } from './time';
 import { newId, parseJson, UserError } from './util';
 
@@ -76,7 +77,9 @@ export async function createMail(ctx: Ctx, m: NewMail): Promise<string> {
   }
   const fromUnit = ctx.reg.unitOfTray(m.fromTray);
   const kindDef = fromUnit ? ctx.reg.mailKind(fromUnit, m.name ?? undefined) : null;
-  const urgency: Urgency = m.urgency ?? kindDef?.urgency ?? 'normal';
+  // I can change a kind's urgency as a setting; department.yaml gives its default.
+  const set = fromUnit && m.name ? await getSetting<Urgency>(ctx, fromUnit, urgencyKey(m.name)) : null;
+  const urgency: Urgency = m.urgency ?? set ?? kindDef?.urgency ?? 'normal';
   const push = m.push ?? (kindDef?.push === 'routine' ? 'routine' : 'none');
   const id = newId();
   let thread = m.thread ?? null;

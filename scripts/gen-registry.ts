@@ -141,6 +141,17 @@ function readUnit(dir: string, isHq: boolean): UnitOut | null {
     if (!s.job) fail(folder, 'every schedule entry needs a job');
     if (!s.at && !s.at_setting) fail(folder, `schedule "${s.job}" needs at or at_setting`);
     if (s.at && !/^\d{2}:\d{2}$/.test(String(s.at))) fail(folder, `schedule "${s.job}": at must be HH:MM`);
+    if (s.on != null && s.on_setting != null) fail(folder, `schedule "${s.job}": use on or on_setting, not both`);
+  }
+  // Outside services the unit reads from (GET only). The key is a Worker secret.
+  const services = (Array.isArray(y.services) ? y.services : []) as Record<string, unknown>[];
+  for (const sv of services) {
+    if (!ID.test(String(sv.id ?? ''))) fail(folder, `services: id "${sv.id}" must be lower case letters, digits and _`);
+    if (!/^https:\/\/[^/\s]+$/.test(String(sv.base ?? ''))) fail(folder, `services.${sv.id}: base must be an https origin with no path, e.g. https://example.com`);
+    if (!/^[A-Z][A-Z0-9_]*$/.test(String(sv.secret ?? ''))) fail(folder, `services.${sv.id}: secret must be a Worker secret name, e.g. EXAMPLE_API_KEY`);
+    for (const k of ['per_minute', 'per_day']) {
+      if (sv[k] != null && !(Number.isInteger(sv[k]) && Number(sv[k]) > 0)) fail(folder, `services.${sv.id}: ${k} must be a whole number above 0`);
+    }
   }
 
   const imports: UnitOut['imports'] = [];
@@ -165,6 +176,8 @@ function readUnit(dir: string, isHq: boolean): UnitOut | null {
       id, name: String(y.name ?? id), color: String(y.color ?? '#888888'), description: String(y.description ?? ''),
       parent: y.parent == null ? null : String(y.parent), mail_agent: mailAgent,
       shares: asList(y.shares), inputs: asInputs(y.inputs, folder), schedule, mail_kinds: mailKinds,
+      services: services.map(sv => ({ id: String(sv.id), base: String(sv.base), secret: String(sv.secret),
+        ...(sv.per_minute != null ? { per_minute: Number(sv.per_minute) } : {}), ...(sv.per_day != null ? { per_day: Number(sv.per_day) } : {}) })),
       folder, isHq, agents, migrations: migrations.map(m => posix(relative(ROOT, m))),
     },
     imports,

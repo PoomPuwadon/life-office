@@ -54,6 +54,18 @@ export function resolveProblemsIn(tx: Tx, kind: string, refId: string): void {
   tx.run('UPDATE problems SET resolved_at = ? WHERE kind = ? AND ref_id = ? AND resolved_at IS NULL', tx.ctx.now(), kind, refId);
 }
 
+/** Resolves open problems of a kind about one thing, e.g. a trigger that works again. */
+export async function resolveProblems(ctx: Ctx, kind: string, refId: string): Promise<void> {
+  const open = await all<{ id: string }>(ctx, 'SELECT id FROM problems WHERE kind = ? AND ref_id = ? AND resolved_at IS NULL', kind, refId);
+  if (!open.length) return;
+  const tx = new Tx(ctx);
+  for (const p of open) {
+    tx.run('UPDATE problems SET resolved_at = ? WHERE id = ?', ctx.now(), p.id);
+    tx.event('problem.resolved', { id: p.id, kind, auto: true });
+  }
+  await tx.commit();
+}
+
 /* ---------------- push ---------------- */
 
 interface SubRow { id: string; endpoint: string; p256dh: string; auth: string; name: string | null }

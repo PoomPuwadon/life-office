@@ -19,6 +19,7 @@ export interface SettingDef {
   default?: unknown;
   group?: string;
   locked?: string;
+  agentEditable?: boolean;
 }
 
 export interface SettingView {
@@ -135,7 +136,7 @@ export interface CardUi { month: string; editing: boolean; draft?: unknown }
 /** One setting as a card. `scope` is "global" or a unit id. */
 export function settingCard(scope: string, d: SettingDef, view: SettingView | undefined, ui: CardUi): string {
   const id = `set-${scope}-${d.key}`.replace(/[^\w-]/g, '_');
-  const head = `<div class="set-top"><h3>${esc(d.label)}</h3>${d.setup ? '<span class="chip">Setup</span>' : ''}${d.perPeriod ? '<span class="chip">Month by month</span>' : ''}</div>
+  const head = `<div class="set-top"><h3>${esc(d.label)}</h3>${d.setup ? '<span class="chip">Setup</span>' : ''}${d.perPeriod ? '<span class="chip">Month by month</span>' : ''}${d.agentEditable ? '<span class="chip" title="You can also ask this unit’s agent by mail to change it.">Agent can change</span>' : ''}</div>
     ${d.help ? `<p class="help">${esc(d.help)}</p>` : ''}`;
   const attrs = `class="set" data-set="${esc(scope)}|${esc(d.key)}" id="${id}"`;
   if (d.perPeriod) {

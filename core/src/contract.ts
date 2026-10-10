@@ -153,6 +153,30 @@ export interface AtRiskStreak {
   current: number;
 }
 
+/** How a service declared in department.yaml (`services:`) is doing. */
+export interface ServiceStatus {
+  /** Its key is set and this is live data (demo mode never calls out). */
+  ready: boolean;
+  /** When the last call started, and the last that succeeded (epoch ms). */
+  last_call: number | null;
+  last_ok: number | null;
+  last_error: string | null;
+  /** Calls today (Bangkok day) against the declared daily limit. */
+  calls_today: number;
+  per_day: number | null;
+}
+
+/**
+ * Outside services. Only GET requests exist, so a unit can read from a service
+ * but never change anything there. The core adds the key, which the unit never
+ * sees, and keeps within the declared limits.
+ */
+export interface UnitServices {
+  /** Calls `path` (e.g. '/api/v1/workouts') on the service and returns the parsed JSON. Throws an Error with a readable message on failure. */
+  get<T = unknown>(service: string, path: string, query?: Record<string, string | number | boolean | undefined>): Promise<T>;
+  status(service: string): Promise<ServiceStatus>;
+}
+
 /** What every handler gets: reading and writing through the core. */
 export interface BaseCtx {
   readonly unit: string;
@@ -167,6 +191,31 @@ export interface BaseCtx {
   memory: { read(q: MemoryQuery): Promise<MemoryEntry[]>; write(e: MemoryInput): Promise<string> };
   files: { get(id: string): Promise<{ ref: FileRef; bytes: ArrayBuffer } | null> };
   units(): UnitSummary[];
+  services: UnitServices;
+}
+
+/** One change to a setting, as made by a unit's agent. */
+export interface SettingChange {
+  /** The stored value's id: give it to `revert` to take the change back. */
+  id: number;
+  key: string;
+  label: string;
+  old: unknown;
+  new: unknown;
+  effective_from: string;
+}
+
+/**
+ * The settings of this unit that its agents may change when I ask (each marked
+ * `agentEditable`). A change applies from today, is an event like any other, and
+ * can be taken back.
+ */
+export interface UnitSettings {
+  editable(): Promise<{ def: SettingDef; value: unknown }[]>;
+  /** Throws an Error with a readable message if the setting is not editable or the value is not valid. */
+  set(key: string, value: unknown): Promise<SettingChange>;
+  /** Restores the value from before a change. Null if that change is gone already. */
+  revert(id: number): Promise<SettingChange | null>;
 }
 
 export interface ModelText {
@@ -191,6 +240,7 @@ export interface ModelObject<S extends z.ZodType> {
 
 export interface JobCtx extends BaseCtx {
   readonly agent: string;
+  settings: UnitSettings;
   readonly job: { id: string; type: string; input: unknown; patience: Patience };
   /** The mail that started this job, if any. */
   readonly mail: MailInfo | null;
@@ -221,6 +271,7 @@ export interface NewJob {
 }
 
 export interface InputCtx extends BaseCtx {
+  settings: UnitSettings;
   createJob(j: NewJob): Promise<string | null>;
   send(m: OutgoingMail): Promise<string>;
 }
@@ -304,6 +355,8 @@ export interface SettingDef {
   perPeriod?: 'month';
   /** System defaults only. Personal values never have one. */
   default?: unknown;
+  /** The unit's agents may change it when I ask them to (ctx.settings). */
+  agentEditable?: boolean;
 }
 
 export interface PeriodView {

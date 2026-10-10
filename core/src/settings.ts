@@ -127,10 +127,14 @@ export interface PutSetting {
   value: unknown;
   effective_from?: string;
   period?: string | null;
+  /** Who made the change, if not me in a client, e.g. 'agent:fitness.coach'. */
+  by?: string;
 }
 
+export interface PutResult { id: number; label: string; old: unknown; new: unknown; effective_from: string }
+
 /** Validates and stores a setting. `validate` lets callers check special scopes (agent providers). */
-export async function putSetting(ctx: Ctx, p: PutSetting, schema?: z.ZodType, label?: string): Promise<void> {
+export async function putSetting(ctx: Ctx, p: PutSetting, schema?: z.ZodType, label?: string): Promise<PutResult> {
   const def = findDef(ctx, p.scope, p.key);
   const s = schema ?? (def ? valueSchema(def) : null);
   if (!s) throw new UserError(`There is no setting called ${p.key}.`, 404);
@@ -149,9 +153,12 @@ export async function putSetting(ctx: Ctx, p: PutSetting, schema?: z.ZodType, la
     p.scope, p.key, JSON.stringify(parsed.data), from, p.period ?? null, ctx.now());
   tx.event('setting.changed', {
     scope: p.scope, key: p.key, label: label ?? def?.label ?? p.key, old: before, new: parsed.data,
-    effective_from: from, period: p.period ?? null, past: from < today,
+    effective_from: from, period: p.period ?? null, past: from < today, ...(p.by ? { by: p.by } : {}),
   }, { unit: p.scope === GLOBAL || p.scope.startsWith('agent:') ? null : p.scope });
   await tx.commit();
+  const row = await first<{ id: number }>(ctx, "SELECT id FROM settings WHERE scope = ? AND key = ? AND effective_from = ? AND IFNULL(period, '') = ? ORDER BY id DESC LIMIT 1",
+    p.scope, p.key, from, p.period ?? '');
+  return { id: row?.id ?? 0, label: label ?? def?.label ?? p.key, old: before, new: parsed.data, effective_from: from };
 }
 
 /** Cancels a value that has not taken effect yet. */

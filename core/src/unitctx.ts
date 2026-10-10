@@ -1,11 +1,13 @@
 // The context objects a unit folder's code receives. They are the only door
 // from a department into the core.
 
+import { unitSettings } from './agent-settings';
 import type { BaseCtx, InputCtx, JobCtx, MailInfo, ModelObject, ModelText } from './contract';
 import type { Ctx } from './ctx';
 import { addRecord, getFile, getRecord, listRecords, readMemory, removeRecord, sharedRecords, updateRecord, writeMemory } from './data';
 import { Tx } from './db';
 import { createJob, type JobDb } from './jobs/create';
+import { unitServices } from './services';
 import { threadMail, unitSend } from './mail';
 import { callModel, type CallState } from './providers/call';
 import type { AgentDef } from './registry/types';
@@ -35,12 +37,14 @@ export function baseCtx(ctx: Ctx, unit: string): BaseCtx {
     },
     files: { get: id => getFile(ctx, id) },
     units: () => ctx.reg.summaries(),
+    services: unitServices(ctx, unit),
   };
 }
 
 export function inputCtx(ctx: Ctx, unit: string, keyPrefix: string): InputCtx {
   return {
     ...baseCtx(ctx, unit),
+    settings: unitSettings(ctx, unit, `unit:${unit}`),
     createJob: j => createJob(ctx, { unit, type: j.type, input: j.input, agent: j.agent, key: j.key, notBefore: j.notBefore }),
     send: m => unitSend(ctx, unit, m, keyPrefix),
   };
@@ -58,6 +62,7 @@ export function jobCtx(ctx: Ctx, job: JobDb, agent: AgentDef, mail: MailInfo | n
   const self: JobCtx = {
     ...base,
     agent: agent.id,
+    settings: unitSettings(ctx, job.unit_id, `agent:${agent.id}`),
     job: { id: job.id, type: job.type, input: parseJson(job.input, null), patience: job.patience },
     mail,
     send: m => unitSend(ctx, job.unit_id, m, job.id, job.id),

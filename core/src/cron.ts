@@ -7,7 +7,7 @@ import { kick, queueWork } from './ctx';
 import { all, first, once, run, Tx } from './db';
 import { refreshAttention } from './engine';
 import { createJob } from './jobs/create';
-import { clearNotice, openProblem } from './notify';
+import { clearNotice, openProblem, resolveProblems } from './notify';
 import { capReached } from './providers/plan';
 import { HQ } from './registry';
 import { getSetting, numberSetting } from './settings';
@@ -53,7 +53,9 @@ function dueToday(on: string | number | undefined, today: string): boolean {
 async function schedules(ctx: Ctx, now: number, today: string): Promise<void> {
   for (const u of ctx.reg.units) {
     for (const s of u.schedule) {
-      if (!dueToday(s.on, today)) continue;
+      const on = s.on_setting ? await getSetting<string>(ctx, u.id, s.on_setting) : s.on;
+      if (s.on_setting && !on) continue; // The day is a setting with no value yet.
+      if (!dueToday(on ?? undefined, today)) continue;
       const at = s.at ?? (s.at_setting ? await getSetting<string>(ctx, u.id, s.at_setting) : null);
       if (!at || now < atClock(today, at)) continue;
       try {
@@ -72,6 +74,7 @@ async function triggers(ctx: Ctx, now: number): Promise<void> {
     if (!(await once(ctx, `trigger:${unit.id}:${trigger.id}:${slot}`))) continue;
     try {
       await trigger.run(inputCtx(ctx, unit.id, `trigger:${trigger.id}:${slot}`));
+      await resolveProblems(ctx, 'trigger_failed', `${unit.id}:${trigger.id}`);
     } catch (e) {
       await openProblem(ctx, { kind: 'trigger_failed', refId: `${unit.id}:${trigger.id}`, unit: unit.id, message: `${unit.name}: ${trigger.id} failed: ${e instanceof Error ? e.message : e}` });
     }

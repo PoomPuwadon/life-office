@@ -911,3 +911,71 @@ Engine Durable Object's alarms (§2's fallback): 0.95 s on average (12 trips,
 worst 3.4 s). The rest is the engine's own database calls while messages wait
 their turn. Left as is for now; trim the engine's reads in phase 6, when the
 3D office animates trips.
+
+## 16. Phase 3 (Health)
+
+Agreed 11 Oct 2026. The units' own notes are `departments/health/CLAUDE.md`,
+`departments/fitness/CLAUDE.md` and `departments/nutrition/CLAUDE.md`.
+
+**Checked first: Lyfta** (my.lyfta.app/developers and its `openapi.json`, then
+calls with the real key on 11 Oct).
+- Personal API keys are free; Premium is not needed. 60 calls a minute, 5,000 a
+  day, `Authorization: Bearer <key>`, base `https://my.lyfta.app/api/v1`.
+- Read endpoints: `workouts` (full sets, 100 a page, `from`/`to` by UTC day),
+  `workouts/summary`, `exercises`, `exercises/progress`, `collections`
+  (programs, `?view=full` for their workouts), `templates`, `schedule`. The same
+  key can also create programs and templates, so the core allows GET only.
+- Found with the real key: 47 workouts of history. `schedule` is **empty**:
+  following a program does not make dated sessions, so Lyfta cannot say what
+  was planned for a day. Every workout is titled "Evening Workout" (no link to
+  the program day). Times are UTC with no zone (`2026-10-08 10:34:47` was 17:34
+  in Bangkok, confirmed). Every set has `is_completed: false`, `body_weight` is
+  0, `exercises/progress` is empty: all ignored. The program ("My Program #1",
+  3 days) is readable with each exercise's stable id.
+- So: planned sessions come from Life Office (a flexible week, below), lift
+  progress is worked out from the sets, and each workout is matched to the
+  closest program day by its exercises.
+
+**Core changes** (generic; the core never names a unit or Lyfta).
+1. *Outside services.* `department.yaml` `services: [{id, base, secret,
+   per_minute, per_day}]`; `ctx.services.get(id, path, query)` and
+   `.status(id)`. GET only, paths may not leave `base`, the key is a Worker
+   secret the unit never sees, limits counted in `system_state`, no calls in
+   demo mode, `setFakeService` for tests. The admin panel lists each service's
+   secret. `LYFTA_API_KEY` left the core's secret list.
+2. *Settings an agent may change.* `SettingDef.agentEditable`;
+   `ctx.settings.editable() / set(key, value) / revert(id)` on job and input
+   contexts. Own unit only, from today, through the same writer as the admin
+   panel (`setting.changed` gains `by`), streaks recalculated, Undo restores
+   the value from before.
+3. *Mail urgency as a setting.* Every named mail kind (not `default`,
+   `brief_line`) gets a unit setting `mail.<kind>.urgency` (low, normal,
+   urgent; default from `department.yaml`; agent-editable).
+4. *Schedule day from a setting.* `on_setting` beside `at_setting`; no value
+   means the schedule does not run.
+- Also: a trigger that works again resolves its own `trigger_failed` problem.
+- No schema change, no new dependency.
+
+**Units.** `health` (parent only), `fitness` (agent `coach`), `nutrition`
+(agent `nutritionist`), both llm, providers `claude-local, anthropic-api`.
+
+**Decisions (11 Oct 2026).**
+- Gain rate 0.5 kg a week (entered in the admin panel; about +550 kcal a day).
+- Flexible week: minimum 2, target 3, maximum 4 sessions (entered in the admin
+  panel). A session is a day with a workout. The 22:00 check mails only when the
+  rest of the week can no longer fit what is expected; answers: train tomorrow,
+  settle for fewer, skip this week, or my own words. The streak always counts
+  against the target; a second streak (and badges) for never going below the
+  minimum.
+- Sleep: a night under 7 h is flagged (setting); the weekly review and board
+  also show bedtime and wake time consistency.
+- The evening heads-up is urgent (pushes), and I can change that by asking.
+- Weekly reviews on Monday morning; day and time are settings the agents can
+  change. The review covers the most recent Monday-to-Sunday week that has
+  ended by the review day.
+- Agents change their own unit's small settings when I ask, with Undo.
+- TDEE is a setting: I enter the start; each weekly review writes the new
+  estimate as a dated value (kept per week as a `tdee_week` record too).
+- Considered and dropped: a "builders" department that writes code. Code
+  changes stay with Claude Code (repo, tests, my review); the runner stays
+  locked down.

@@ -49,6 +49,19 @@ export interface ScheduleDef {
   at_setting?: string;
   /** daily (default), or a weekday like 'mon', or a day of the month like 1. */
   on?: string | number;
+  /** Or read `on` from a setting of this unit (e.g. a weekday the agent may change). */
+  on_setting?: string;
+}
+
+/** An outside service a unit reads from (`services:` in department.yaml). GET only. */
+export interface ServiceDef {
+  id: string;
+  /** https origin, e.g. 'https://my.lyfta.app'. Paths are resolved against it and may not leave it. */
+  base: string;
+  /** The Worker secret sent as a Bearer token. */
+  secret: string;
+  per_minute?: number;
+  per_day?: number;
 }
 
 export interface MailKindDef {
@@ -67,6 +80,7 @@ export interface UnitData {
   inputs: string[];
   schedule: ScheduleDef[];
   mail_kinds: Record<string, MailKindDef>;
+  services: ServiceDef[];
   folder: string;
   isHq: boolean;
   agents: AgentDef[];

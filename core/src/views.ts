@@ -5,6 +5,7 @@ import type { Ctx } from './ctx';
 import { all, first, getState, placeholders } from './db';
 import { tripView, type AgentDb, type CarrierDb, type TripDb } from './engine';
 import { SECRET_NAMES } from './env';
+import { serviceSecrets } from './services';
 import type { JobDb } from './jobs/create';
 import { threadMail } from './mail';
 import { agentProviders, getModel, PROVIDERS } from './providers/models';
@@ -165,6 +166,7 @@ export async function adminStatus(ctx: Ctx, identity: string | null) {
     cron_last_run: iso(Number(await getState(ctx, 'cron_last_run')) || null),
     registry: { hash: ctx.reg.hash, synced_at: iso(Number(await getState(ctx, 'registry_synced_at')) || null), units: ctx.reg.units.map(u => ({ id: u.id, name: u.name, folder: u.folder, agents: u.agents.length })) },
     secrets: Object.fromEntries(SECRET_NAMES.map(n => [n, !!env[n]])),
+    services: serviceSecrets(ctx),
     machine_url: ctx.env.MACHINE_URL || null,
     providers: Object.entries(PROVIDERS).map(([id, p]) => ({ id, name: p.name, key: p.key, key_set: keyIsSet({ ...ctx, fake: false }, id as keyof typeof PROVIDERS), paid: p.paid })),
   };

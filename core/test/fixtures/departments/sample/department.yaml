@@ -8,7 +8,12 @@ parent: null
 mail_agent: helper
 shares: [session]
 inputs: [sample, { bucket: sample_inbox }]
-schedule: []
+# The day is a setting with no default, so this runs only in tests that set it.
+schedule:
+  - { job: weekly_note, at_setting: note_time, on_setting: note_day }
+# A pretend outside service; tests answer it with setFakeService.
+services:
+  - { id: example, base: "https://example.test", secret: SAMPLE_API_KEY, per_minute: 2, per_day: 3 }
 mail_kinds:
   question: { urgency: normal }
   alarm: { urgency: urgent }
