@@ -1,4 +1,4 @@
-import type { HandlerModule, JobHandler, InputHandler } from '@life/core';
+import type { BucketItem, HandlerModule, JobHandler, InputHandler } from '@life/core';
 
 const handleMail: JobHandler = {
   type: 'handle_mail', usesModel: true, patience: 'now', label: 'Answering mail',
@@ -39,5 +39,15 @@ const ingest: InputHandler = {
   },
 };
 
+const upload: InputHandler = {
+  source: 'bucket:sample_inbox',
+  async handle(ctx, item) {
+    const i = item as BucketItem;
+    const id = await ctx.createJob({ type: 'later', input: { file: i.file.id }, key: `upload:${i.sha256}` });
+    await ctx.records.add({ type: 'upload', data: { key: i.key, file: i.file.id, sha256: i.sha256, size: i.size, job: id }, occurredAt: i.uploaded_at, key: `upload:${i.sha256}` });
+    return { accepted: true };
+  },
+};
+
 export const jobs: HandlerModule['jobs'] = [handleMail, briefLine, ask, later];
-export const inputs: HandlerModule['inputs'] = [ingest];
+export const inputs: HandlerModule['inputs'] = [ingest, upload];

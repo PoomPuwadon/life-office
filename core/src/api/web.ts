@@ -4,6 +4,7 @@
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { checkAccess, createMachineToken, listMachineTokens, revokeMachineToken, type Identity } from '../auth';
+import { bucketList, scanBucket } from '../buckets';
 import type { MailInfo, Source } from '../contract';
 import { kick, makeCtx, type Ctx } from '../ctx';
 import { fileRow, getMemory, listRecords, putFile, readMemory, removeRecord, updateRecord } from '../data';
@@ -20,7 +21,7 @@ import { recomputeForSetting, streakSummary } from '../streaks';
 import { ensureSynced, syncCarriers } from '../sync';
 import { iso } from '../time';
 import { baseCtx, inputCtx } from '../unitctx';
-import { newId, parseJson, randomToken, sha256Hex, UserError } from '../util';
+import { newId, parseJson, randomToken, sha256Hex, unitError, UserError } from '../util';
 import { activityView, adminStatus, agentView, briefView, mailList, setupView, stateView, trayView } from '../views';
 
 type Vars = { ctx: Ctx; identity: Identity };
@@ -156,6 +157,12 @@ export function apiRouter(source: Source): Hono<{ Bindings: Env; Variables: Vars
     return new Response(obj.body, { headers: { 'content-type': f.content_type ?? 'application/octet-stream', 'cache-control': 'private, max-age=3600', 'content-disposition': `inline; filename*=UTF-8''${encodeURIComponent(f.name ?? f.id)}` } });
   });
 
+  /* ---------- upload buckets ---------- */
+
+  app.get('/buckets', c => c.json({ buckets: c.var.ctx.source === 'live' ? bucketList(c.var.ctx) : [] }));
+  /** Lists a bucket and reads anything not read yet: for local dev (no R2 events there) and after a lost event. */
+  app.post('/buckets/:input/scan', async c => c.json(await scanBucket(c.var.ctx, c.req.param('input'))));
+
   /* ---------- units, forms, records, boards ---------- */
 
   app.get('/units', async c => {
@@ -192,7 +199,7 @@ export function apiRouter(source: Source): Hono<{ Bindings: Env; Variables: Vars
     if (!f) return c.json({ error: 'There is no such form.' }, 404);
     const parsed = f.schema.safeParse(await body(c));
     if (!parsed.success) throw new UserError(parsed.error.issues.map(i => `${i.path.join('.') || 'value'}: ${i.message}`).join('; '));
-    const id = await f.save(inputCtx(ctx, unit, `form:${newId()}`), parsed.data as Record<string, unknown>);
+    const id = await f.save(inputCtx(ctx, unit, `form:${newId()}`), parsed.data as Record<string, unknown>).catch(unitError);
     return c.json({ record: id }, 201);
   });
   app.get('/records', async c => {

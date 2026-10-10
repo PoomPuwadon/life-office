@@ -6,7 +6,7 @@ import { refreshAttention } from './engine';
 import { createMail, getMail, getMailRow, markHandled } from './mail';
 import { CHIEF_TRAY, MY_TRAY } from './registry';
 import { inputCtx } from './unitctx';
-import { parseJson, UserError } from './util';
+import { parseJson, unitError, UserError } from './util';
 import { Tx } from './db';
 
 export interface MyMail {
@@ -47,7 +47,7 @@ export async function answerMail(ctx: Ctx, id: string, req: { action?: string; i
     const parsed = def.input.safeParse(req.input ?? {});
     if (!parsed.success) throw new UserError(`${action.label}: ${parsed.error.issues[0]?.message ?? 'not valid'}`);
     const answers = { ...parseJson<Record<string, unknown>>(m.answer, {}), [action.key]: parsed.data };
-    await def.apply(inputCtx(ctx, unit, `answer:${m.id}:${action.key}`), info, parsed.data, action.args);
+    await def.apply(inputCtx(ctx, unit, `answer:${m.id}:${action.key}`), info, parsed.data, action.args).catch(unitError);
     if (info.actions.every(a => a.key in answers)) {
       await markHandled(ctx, id, answers);
     } else {

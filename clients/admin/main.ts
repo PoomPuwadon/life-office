@@ -403,11 +403,13 @@ function changeText(c: any): [string, string, string] {
 }
 
 async function pgData(): Promise<string> {
-  const [{ changes }, status] = await Promise.all([api.get('/changes'), api.get('/admin/status')]);
-  return ph('Data', 'Every settings change, backups, the units found in folders, and the demo sandbox.') + `
+  const [{ changes }, status, { buckets }] = await Promise.all([api.get('/changes'), api.get('/admin/status'), api.get('/buckets')]);
+  return ph('Data', 'Every settings change, backups, upload buckets, the units found in folders, and the demo sandbox.') + `
     <div class="blk"><h2 class="h2">Settings changes</h2>${changes.length ? `<div class="tw"><table><thead><tr><th>When</th><th>Where</th><th>What</th><th>Change</th></tr></thead><tbody>
       ${changes.map((c: any) => { const [w, what, ch] = changeText(c); return `<tr><td style="white-space:nowrap">${iso2day(c.at)}</td><td>${esc(w)}</td><td>${esc(what)}</td><td>${esc(ch)}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="note">No changes yet.</p>'}</div>
     <div class="blk"><h2 class="h2">Backup</h2><div class="rows"><div class="rw"><span><b>Export everything</b><span class="sub">Every table of the ${api.mode === 'demo' ? 'demo sandbox' : 'live database'} as one file. Copy the R2 buckets with the commands in the README.</span></span><a class="btn ghost sm" href="${api.base}/export" download>Export</a></div></div></div>
+    ${buckets.length ? `<div class="blk"><h2 class="h2">Upload buckets</h2><div class="rows">
+      ${buckets.map((b: any) => `<div class="rw"><span><b>${esc(b.input)}</b><span class="sub"><span class="mono">${esc(b.bucket_name)}</span>, read by ${esc(b.units.map((id: string) => status.registry.units.find((u: any) => u.id === id)?.name ?? id).join(', ') || 'no unit')}.${b.bound ? '' : ' Not bound in wrangler.jsonc.'} New objects are read as they arrive; this reads anything that was missed.</span></span><button class="btn ghost sm" type="button" data-act="scan" data-id="${esc(b.input)}"${b.bound ? '' : ' disabled'}>Check now</button></div>`).join('')}</div></div>` : ''}
     <div class="blk"><h2 class="h2">Units found in folders</h2><div class="tw"><table><thead><tr><th>Unit</th><th>Folder</th><th class="num">Agents</th></tr></thead><tbody>
       ${status.registry.units.map((u: any) => `<tr><td>${esc(u.name)}</td><td class="mono">${esc(u.folder)}</td><td class="num">${u.agents}</td></tr>`).join('')}</tbody></table></div>
       <p class="note">Synced ${iso2day(status.registry.synced_at)}. To add a unit, copy <span class="mono">departments/_template/</span>, run <span class="mono">npm run gen</span> and deploy.</p></div>
@@ -621,6 +623,7 @@ async function onAct(b: HTMLElement): Promise<void> {
     case 'revokeyes': await api.del(`/admin/tokens/${b.dataset.id}`); st.confirm = null; toast('Revoked.'); await render(); return;
     case 'retry': await api.post(`/problems/${b.dataset.id}/retry`); toast('Retried. The job is back in its agent’s queue.'); await render(); return;
     case 'resolve': await api.post(`/problems/${b.dataset.id}/resolve`); toast('Marked resolved.'); await render(); return;
+    case 'scan': { const r = await api.post(`/buckets/${encodeURIComponent(b.dataset.id!)}/scan`); toast(r.queued ? `${r.queued} new object${r.queued === 1 ? '' : 's'} sent to be read (of ${r.listed} in the bucket).` : `Nothing new: all ${r.listed} object${r.listed === 1 ? ' was' : 's were'} read already.`); return; }
     case 'demoreset': st.confirm = 'demo'; await render(); return;
     case 'demoyes': await new Api('demo').post('/scenario/reset'); st.confirm = null; toast('Demo sandbox reset. The scenario starts again.'); await render(); return;
     case 'dlgclose': closeDialog(); return;

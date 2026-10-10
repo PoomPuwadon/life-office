@@ -20,37 +20,58 @@ export interface ObjectSchema { type?: string; properties?: Record<string, Prop>
 const label = (key: string, p: Prop) => p.title || p.description || key.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
 const typeOf = (p: Prop): string => (Array.isArray(p.type) ? p.type.find(t => t !== 'null') ?? 'string' : p.type ?? 'string');
 
-/**
- * Returns the fields' HTML. `choices` (from a mail action's args) turns a single
- * text field into a list to pick from. `prefix` keeps ids unique on a page.
- */
-export function formFields(schema: ObjectSchema, prefix: string, choices?: { id: string; name: string }[]): string {
+type Choice = { id: string; name: string };
+
+export interface FieldOptions {
+  /**
+   * From a mail action's args. A list turns a single text field into a list to
+   * pick from; {field: list} does that for each named field.
+   */
+  choices?: Choice[] | Record<string, Choice[]>;
+  /** From a mail action's args: {field: value} to pre-fill. */
+  defaults?: Record<string, unknown>;
+}
+
+/** Returns the fields' HTML. `prefix` keeps ids unique on a page. */
+export function formFields(schema: ObjectSchema, prefix: string, opts: FieldOptions = {}): string {
   const props = schema.properties ?? {};
   const keys = Object.keys(props);
   const req = new Set(schema.required ?? []);
+  const choicesFor = (key: string): Choice[] | undefined => {
+    const c = opts.choices;
+    if (Array.isArray(c)) return keys.length === 1 ? c : undefined;
+    return c && Array.isArray(c[key]) ? c[key] : undefined;
+  };
   return keys.map(key => {
     const p = props[key];
     const id = `${prefix}-${key}`;
     const t = typeOf(p);
     const name = `${esc(label(key, p))}${req.has(key) ? '' : ' (optional)'}`;
-    if (choices && keys.length === 1 && t === 'string') {
-      return `<label class="fld" for="${id}">${name}<select id="${id}" name="${esc(key)}" data-type="string">${choices.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></label>`;
+    const given = opts.defaults?.[key];
+    const value = given ?? p.default;
+    const has = value !== undefined && value !== null;
+    const sel = (v: unknown) => (has && String(v) === String(value) ? ' selected' : '');
+    const list = t === 'string' ? choicesFor(key) : undefined;
+    if (list) {
+      const known = !has || list.some(c => String(c.id) === String(value));
+      return `<label class="fld" for="${id}">${name}<select id="${id}" name="${esc(key)}" data-type="string">${has ? '' : '<option value=""></option>'}${known ? '' : `<option value="${esc(value)}" selected>${esc(value)}</option>`}${list.map(c => `<option value="${esc(c.id)}"${sel(c.id)}>${esc(c.name)}</option>`).join('')}</select></label>`;
     }
     if (p.enum) {
-      return `<label class="fld" for="${id}">${name}<select id="${id}" name="${esc(key)}" data-type="${t}">${req.has(key) ? '' : '<option value=""></option>'}${p.enum.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('')}</select></label>`;
+      return `<label class="fld" for="${id}">${name}<select id="${id}" name="${esc(key)}" data-type="${t}">${req.has(key) ? '' : '<option value=""></option>'}${p.enum.map(o => `<option value="${esc(o)}"${sel(o)}>${esc(o)}</option>`).join('')}</select></label>`;
     }
     if (t === 'boolean') {
-      return `<label class="fld check" for="${id}"><input type="checkbox" id="${id}" name="${esc(key)}" data-type="boolean"${p.default === true ? ' checked' : ''}> ${esc(label(key, p))}</label>`;
+      return `<label class="fld check" for="${id}"><input type="checkbox" id="${id}" name="${esc(key)}" data-type="boolean"${value === true ? ' checked' : ''}> ${esc(label(key, p))}</label>`;
     }
+    const val = has ? ` value="${esc(value)}"` : '';
     if (t === 'number' || t === 'integer') {
       const min = p.minimum ?? (p.exclusiveMinimum != null ? p.exclusiveMinimum + (t === 'integer' ? 1 : 0) : undefined);
-      return `<label class="fld" for="${id}">${name}<input type="number" id="${id}" name="${esc(key)}" data-type="${t}" step="${t === 'integer' ? 1 : 'any'}"${min != null ? ` min="${min}"` : ''}${p.maximum != null ? ` max="${p.maximum}"` : ''} inputmode="decimal"></label>`;
+      return `<label class="fld" for="${id}">${name}<input type="number" id="${id}" name="${esc(key)}" data-type="${t}" step="${t === 'integer' ? 1 : 'any'}"${min != null ? ` min="${min}"` : ''}${p.maximum != null ? ` max="${p.maximum}"` : ''}${val} inputmode="decimal"></label>`;
     }
     const inputType = p.format === 'date' || /YYYY-MM-DD/.test(p.description ?? '') ? 'date' : p.format === 'date-time' ? 'datetime-local' : 'text';
     const long = /note|body|text|comment|answer/i.test(key) && inputType === 'text';
     return long
-      ? `<label class="fld" for="${id}">${name}<textarea id="${id}" name="${esc(key)}" data-type="string" rows="3"></textarea></label>`
-      : `<label class="fld" for="${id}">${name}<input type="${inputType}" id="${id}" name="${esc(key)}" data-type="string"></label>`;
+      ? `<label class="fld" for="${id}">${name}<textarea id="${id}" name="${esc(key)}" data-type="string" rows="3">${has ? esc(value) : ''}</textarea></label>`
+      : `<label class="fld" for="${id}">${name}<input type="${inputType}" id="${id}" name="${esc(key)}" data-type="string"${val}></label>`;
   }).join('');
 }
 

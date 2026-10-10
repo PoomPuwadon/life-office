@@ -1,14 +1,15 @@
 // Worker "life-office": the web app behind Cloudflare Access. Serves the clients,
 // the API (/api) and the demo sandbox (/demo/api), runs the once-a-minute tick
-// and consumes both queues.
+// and consumes the engine, work and uploads queues.
 
 import { Hono } from 'hono';
 import { apiRouter } from './api/web';
+import { handleBucketEvent } from './buckets';
 import { makeCtx } from './ctx';
 import { tick } from './cron';
 import { getState } from './db';
 import { handleEngine } from './engine';
-import type { EngineMsg, Env, WorkMsg } from './env';
+import type { BucketEvent, EngineMsg, Env, WorkMsg } from './env';
 import { runJob } from './jobs/run';
 
 const app = new Hono<{ Bindings: Env }>();
@@ -29,11 +30,17 @@ export default {
     }
   },
 
-  async queue(batch: MessageBatch<EngineMsg | WorkMsg>, env: Env, ectx: ExecutionContext): Promise<void> {
+  async queue(batch: MessageBatch<EngineMsg | WorkMsg | BucketEvent>, env: Env, ectx: ExecutionContext): Promise<void> {
     const waitUntil = (p: Promise<unknown>) => ectx.waitUntil(p);
     for (const msg of batch.messages) {
       const body = msg.body;
       try {
+        if ('object' in body && 'bucket' in body) {
+          // R2 events carry no source: upload buckets are always live data.
+          await handleBucketEvent(makeCtx(env, 'live', { waitUntil }), body);
+          msg.ack();
+          continue;
+        }
         const ctx = makeCtx(env, body.source, { waitUntil });
         if ('job' in body && !('t' in body)) await runJob(ctx, body.job);
         else await handleEngine(ctx, body as EngineMsg);
@@ -44,4 +51,4 @@ export default {
       }
     }
   },
-} satisfies ExportedHandler<Env, EngineMsg | WorkMsg>;
+} satisfies ExportedHandler<Env, EngineMsg | WorkMsg | BucketEvent>;

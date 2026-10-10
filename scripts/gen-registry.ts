@@ -27,6 +27,51 @@ const posix = (p: string) => p.split('\\').join('/');
 const isDir = (p: string) => existsSync(p) && statSync(p).isDirectory();
 const asList = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : v == null ? [] : [String(v)]);
 
+/** Reads a JSON-with-comments file (wrangler.jsonc): drops comments and trailing commas outside strings. */
+function readJsonc(path: string): Record<string, unknown> {
+  const text = readFileSync(path, 'utf8');
+  let out = '';
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"') {
+      let j = i + 1;
+      while (j < text.length && text[j] !== '"') j += text[j] === '\\' ? 2 : 1;
+      out += text.slice(i, j + 1);
+      i = j;
+    } else if (c === '/' && text[i + 1] === '/') {
+      while (i < text.length && text[i] !== '\n') i++;
+      out += '\n';
+    } else if (c === '/' && text[i + 1] === '*') {
+      i = text.indexOf('*/', i + 2) + 1;
+    } else out += c;
+  }
+  return JSON.parse(out.replace(/,(\s*[}\]])/g, '$1')) as Record<string, unknown>;
+}
+
+/** An input is a machine source ('health') or an upload bucket ('bucket:slips', written {bucket: slips}). */
+function asInputs(v: unknown, where: string): string[] {
+  const list = Array.isArray(v) ? v : v == null ? [] : [v];
+  return list.map(i => {
+    if (typeof i === 'string') return i;
+    if (i && typeof i === 'object') {
+      const o = i as Record<string, unknown>;
+      if (typeof o.bucket === 'string') return `bucket:${o.bucket}`;
+      if (typeof o.source === 'string') return o.source;
+    }
+    fail(where, `inputs: each entry is a source name or {bucket: <name>}, not ${JSON.stringify(i)}`);
+    return '';
+  }).filter(Boolean);
+}
+
+/** R2 bindings a declared bucket can use: wrangler.jsonc, plus the test-only ones for fixtures. */
+function r2Bindings(withFixtures: boolean): { binding: string; bucket_name: string }[] {
+  const w = readJsonc(join(ROOT, 'wrangler.jsonc'));
+  const list = (Array.isArray(w.r2_buckets) ? w.r2_buckets : []) as { binding: string; bucket_name: string }[];
+  const testFile = join(ROOT, 'core', 'test', 'fixtures', 'r2.json');
+  if (withFixtures && existsSync(testFile)) list.push(...JSON.parse(readFileSync(testFile, 'utf8')) as typeof list);
+  return list;
+}
+
 function frontMatter(text: string, where: string): { head: Record<string, unknown>; body: string } {
   const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(text);
   if (!m) { fail(where, 'missing a --- front matter header'); return { head: {}, body: text }; }
@@ -89,6 +134,9 @@ function readUnit(dir: string, isHq: boolean): UnitOut | null {
     if (v?.push != null && v.push !== 'routine' && v.push !== 'none') fail(folder, `mail_kinds.${k}.push must be routine or none`);
   }
   const schedule = Array.isArray(y.schedule) ? y.schedule as Record<string, unknown>[] : [];
+  for (const i of asInputs(y.inputs, folder)) {
+    if (i.startsWith('bucket:') && !ID.test(i.slice(7))) fail(folder, `bucket "${i.slice(7)}" must be lower case letters, digits and _`);
+  }
   for (const s of schedule) {
     if (!s.job) fail(folder, 'every schedule entry needs a job');
     if (!s.at && !s.at_setting) fail(folder, `schedule "${s.job}" needs at or at_setting`);
@@ -116,7 +164,7 @@ function readUnit(dir: string, isHq: boolean): UnitOut | null {
     data: {
       id, name: String(y.name ?? id), color: String(y.color ?? '#888888'), description: String(y.description ?? ''),
       parent: y.parent == null ? null : String(y.parent), mail_agent: mailAgent,
-      shares: asList(y.shares), inputs: asList(y.inputs), schedule, mail_kinds: mailKinds,
+      shares: asList(y.shares), inputs: asInputs(y.inputs, folder), schedule, mail_kinds: mailKinds,
       folder, isHq, agents, migrations: migrations.map(m => posix(relative(ROOT, m))),
     },
     imports,
@@ -128,7 +176,7 @@ function unitDirs(base: string): string[] {
   return readdirSync(base).filter(n => !n.startsWith('_') && !n.startsWith('.') && isDir(join(base, n))).sort().map(n => join(base, n));
 }
 
-function build(withFixtures: boolean): { units: UnitOut[]; places: unknown[]; models: unknown[] } {
+function build(withFixtures: boolean): { units: UnitOut[]; places: unknown[]; models: unknown[]; buckets: unknown[] } {
   const places = (parseYaml(readFileSync(join(ROOT, 'config', 'places.yaml'), 'utf8')) ?? []) as Record<string, unknown>[];
   const seen = new Set<string>();
   for (const p of places) {
@@ -167,11 +215,24 @@ function build(withFixtures: boolean): { units: UnitOut[]; places: unknown[]; mo
       }
     }
   }
-  return { units, places, models };
+  // Each declared upload bucket needs an R2 binding named BUCKET_<NAME>.
+  const bindings = r2Bindings(withFixtures);
+  const buckets: { input: string; binding: string; bucket_name: string }[] = [];
+  for (const u of units) {
+    for (const i of (u.data.inputs as string[]).filter(i => i.startsWith('bucket:'))) {
+      const input = i.slice(7);
+      if (buckets.some(b => b.input === input)) continue;
+      const binding = `BUCKET_${input.toUpperCase()}`;
+      const b = bindings.find(x => x.binding === binding);
+      if (!b) fail(String(u.data.folder), `declares the bucket "${input}", but wrangler.jsonc has no R2 binding "${binding}"`);
+      else buckets.push({ input, binding, bucket_name: b.bucket_name });
+    }
+  }
+  return { units, places, models, buckets };
 }
 
 function emit(file: string, withFixtures: boolean): void {
-  const { units, places, models } = build(withFixtures);
+  const { units, places, models, buckets } = build(withFixtures);
   if (errors.length) return;
   const lines: string[] = [
     '// Generated by scripts/gen-registry.ts. Do not edit.',
@@ -191,9 +252,9 @@ function emit(file: string, withFixtures: boolean): void {
     for (const m of MODULE_FILES) if (slots[m]) mods.push(`${m}: ${slots[m][0]}`);
     unitCode.push(`    { ...${JSON.stringify(u.data)}, modules: { ${mods.join(', ')} } }`);
   }
-  const hash = createHash('sha256').update(JSON.stringify({ places, models, units: units.map(u => [u.data, u.imports.map(i => i.path)]) })).digest('hex').slice(0, 16);
+  const hash = createHash('sha256').update(JSON.stringify({ places, models, buckets, units: units.map(u => [u.data, u.imports.map(i => i.path)]) })).digest('hex').slice(0, 16);
   lines.push('', 'export const registry: RegistryData = {', `  hash: '${hash}',`, `  places: ${JSON.stringify(places)},`,
-    `  startingModels: ${JSON.stringify(models)},`, '  units: [', unitCode.join(',\n'), '  ],', '};', '');
+    `  startingModels: ${JSON.stringify(models)},`, `  buckets: ${JSON.stringify(buckets)},`, '  units: [', unitCode.join(',\n'), '  ],', '};', '');
   writeFileSync(join(OUT, file), lines.join('\n'));
 }
 

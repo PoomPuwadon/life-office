@@ -57,7 +57,7 @@ async function renderTray(): Promise<void> {
     ${m.files.length ? `<p>Attachments: ${m.files.map((f: any) => `<a href="${api.fileUrl(f.id)}" target="_blank" rel="noopener">${esc(f.name ?? f.id)}</a>`).join(', ')}</p>` : ''}
     ${(m.actions ?? []).map((a: any) => (m.answer && a.key in m.answer) ? `<p>Answered: ${esc(a.label)}</p>` : `
       <form data-action="${esc(a.key)}"><fieldset><legend>${esc(a.label)}</legend>
-        ${formFields(a.input_schema ?? {}, `${m.id}-${a.key}`, a.args?.choices)}
+        ${formFields(a.input_schema ?? {}, `${m.id}-${a.key}`, { choices: a.args?.choices, defaults: a.args?.defaults })}
         <button type="submit">Send answer</button></fieldset></form>`).join('')}
     <button type="button" data-dismiss="${esc(m.id)}">${m.actions?.length ? 'Dismiss' : 'Mark as read'}</button>
     <button type="button" data-reply="${esc(m.id)}">Reply</button>

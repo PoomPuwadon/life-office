@@ -4,7 +4,7 @@
 
 import { registry as registryData } from '@life/registry';
 import type { Source } from './contract';
-import type { EngineBody, EngineMsg, Env, WorkMsg } from './env';
+import type { BucketEvent, EngineBody, EngineMsg, Env, WorkMsg } from './env';
 import { Registry } from './registry';
 
 export interface QueueLike<T> {
@@ -19,7 +19,7 @@ export interface Ctx {
   filePrefix: string;
   reg: Registry;
   now(): number;
-  queues: { engine: QueueLike<EngineMsg>; work: QueueLike<WorkMsg> };
+  queues: { engine: QueueLike<EngineMsg>; work: QueueLike<WorkMsg>; uploads?: QueueLike<BucketEvent> };
   /** All model calls use the fake provider (tests and demo). */
   fake: boolean;
   waitUntil(p: Promise<unknown>): void;
@@ -48,7 +48,7 @@ export function makeCtx(env: Env, source: Source, opts: CtxOptions = {}): Ctx {
     filePrefix: source === 'demo' ? 'demo/' : '',
     reg: getRegistry(),
     now: opts.now ?? (() => Date.now()),
-    queues: opts.queues ?? { engine: env.ENGINE_Q, work: env.WORK_Q },
+    queues: opts.queues ?? { engine: env.ENGINE_Q, work: env.WORK_Q, uploads: env.UPLOADS_Q },
     fake: source === 'demo' || env.FAKE_PROVIDER === '1',
     waitUntil: opts.waitUntil ?? (p => { p.catch(e => console.error('background task failed', e)); }),
   };

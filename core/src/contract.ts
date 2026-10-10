@@ -55,7 +55,11 @@ export interface OutgoingMail {
   name?: string;
   subject: string;
   body: string;
-  /** Actions from this unit's actions.ts, with per-mail arguments. */
+  /**
+   * Actions from this unit's actions.ts, with per-mail arguments. Clients read
+   * two of them: `defaults` ({field: value}) pre-fills the answer, and `choices`
+   * ({field: [{id, name}]}) turns a text field into a list to pick from.
+   */
   actions?: { use: string; label?: string; args?: Record<string, unknown> }[];
   files?: string[];
   meta?: Record<string, unknown>;
@@ -232,8 +236,26 @@ export interface JobHandler {
   run(ctx: JobCtx, input: unknown): Promise<unknown>;
 }
 
+/**
+ * What an input handler for an upload bucket ('bucket:<name>') receives: one
+ * new object, already copied into the core's files, so `file.id` works with
+ * ctx.files.get and model images. The same object is never handed over twice.
+ */
+export interface BucketItem {
+  /** The bucket's input name, e.g. 'slips'. */
+  bucket: string;
+  /** The object's key in that bucket, e.g. 'KPlus/2026-10-10_143201.jpg'. */
+  key: string;
+  size: number;
+  etag: string;
+  /** When the object reached the bucket (epoch ms). */
+  uploaded_at: number;
+  file: FileRef;
+  sha256: string;
+}
+
 export interface InputHandler {
-  /** e.g. 'health' for POST /ingest/health. */
+  /** e.g. 'health' for POST /ingest/health, or 'bucket:slips' for uploads to a declared bucket (items are BucketItem). */
   source: string;
   handle(ctx: InputCtx, item: unknown): Promise<{ accepted: boolean; duplicate?: boolean }>;
 }

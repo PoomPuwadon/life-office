@@ -82,9 +82,20 @@ export interface UnitData {
   };
 }
 
+/** An upload bucket a unit declared as an input (`inputs: [{bucket: <input>}]`), and where it is bound. */
+export interface BucketDef {
+  /** The name units use, e.g. 'slips' for the source 'bucket:slips'. */
+  input: string;
+  /** The Worker binding, by convention BUCKET_<INPUT>. */
+  binding: string;
+  /** The R2 bucket's own name, as its events carry it. */
+  bucket_name: string;
+}
+
 export interface RegistryData {
   hash: string;
   places: PlaceDef[];
   startingModels: ModelSeed[];
+  buckets: BucketDef[];
   units: UnitData[];
 }

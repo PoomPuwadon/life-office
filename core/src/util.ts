@@ -34,6 +34,16 @@ export class UserError extends Error {
   }
 }
 
+/**
+ * Unit code (a form's save, an action's apply) can't import UserError, so a
+ * plain Error it throws is its message to the user. Other errors (TypeError and
+ * the like) are bugs and stay server errors.
+ */
+export function unitError(e: unknown): never {
+  if (e instanceof Error && e.constructor === Error) throw new UserError(e.message);
+  throw e;
+}
+
 export const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 export const joinAnd = (a: string[]): string =>

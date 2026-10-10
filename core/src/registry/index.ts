@@ -4,7 +4,7 @@
 import type {
   ActionDef, BadgeDef, BoardDef, FormDef, InputHandler, JobHandler, SettingDef, StreakDef, ToolDef, TriggerHandler, UnitSummary,
 } from '../contract';
-import type { AgentDef, MailKindDef, PlaceDef, RegistryData, UnitData } from './types';
+import type { AgentDef, BucketDef, MailKindDef, PlaceDef, RegistryData, UnitData } from './types';
 
 export const HQ = 'hq';
 export const MY_TRAY = 'hq:me';
@@ -93,6 +93,10 @@ export class Registry {
     return this.units.flatMap(u => u.modules.handlers.flatMap(h => h.inputs ?? [])
       .filter(i => i.source === source).map(handler => ({ unit: u, handler })));
   }
+  /** Upload buckets that some unit declared as an input. */
+  buckets(): BucketDef[] { return this.data.buckets ?? []; }
+  bucket(input: string): BucketDef | undefined { return this.buckets().find(b => b.input === input); }
+  bucketByName(name: string): BucketDef | undefined { return this.buckets().find(b => b.bucket_name === name); }
   triggers(): { unit: UnitData; trigger: TriggerHandler }[] {
     return this.units.flatMap(u => u.modules.handlers.flatMap(h => h.triggers ?? []).map(trigger => ({ unit: u, trigger })));
   }

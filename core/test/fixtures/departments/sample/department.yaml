@@ -7,7 +7,7 @@ description: Practice sessions, the sample hobby and its weekly target.
 parent: null
 mail_agent: helper
 shares: [session]
-inputs: [sample]
+inputs: [sample, { bucket: sample_inbox }]
 schedule: []
 mail_kinds:
   question: { urgency: normal }

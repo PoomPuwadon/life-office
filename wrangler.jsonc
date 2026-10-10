@@ -21,15 +21,23 @@
     { "binding": "DB", "database_name": "life-office", "database_id": "00000000-0000-0000-0000-000000000001", "migrations_dir": "generated/migrations" },
     { "binding": "DEMO_DB", "database_name": "life-office-demo", "database_id": "00000000-0000-0000-0000-000000000002", "migrations_dir": "generated/migrations" }
   ],
-  "r2_buckets": [{ "binding": "FILES", "bucket_name": "life-office-files" }],
+  // Upload buckets: a unit that declares `inputs: [{bucket: <name>}]` needs a
+  // binding called BUCKET_<NAME> here. Their object-created events go to
+  // lo-uploads (set up with `wrangler r2 bucket notification create`, see README).
+  "r2_buckets": [
+    { "binding": "FILES", "bucket_name": "life-office-files" },
+    { "binding": "BUCKET_SLIPS", "bucket_name": "life-office-slips" }
+  ],
   "queues": {
     "producers": [
       { "binding": "ENGINE_Q", "queue": "lo-engine" },
-      { "binding": "WORK_Q", "queue": "lo-work" }
+      { "binding": "WORK_Q", "queue": "lo-work" },
+      { "binding": "UPLOADS_Q", "queue": "lo-uploads" }
     ],
     "consumers": [
       { "queue": "lo-engine", "max_batch_size": 10, "max_batch_timeout": 0, "max_concurrency": 1, "max_retries": 10 },
-      { "queue": "lo-work", "max_batch_size": 1, "max_batch_timeout": 0, "max_concurrency": 5, "max_retries": 3 }
+      { "queue": "lo-work", "max_batch_size": 1, "max_batch_timeout": 0, "max_concurrency": 5, "max_retries": 3 },
+      { "queue": "lo-uploads", "max_batch_size": 10, "max_batch_timeout": 0, "max_concurrency": 1, "max_retries": 5 }
     ]
   },
   "triggers": { "crons": ["* * * * *"] },

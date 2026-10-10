@@ -5,9 +5,10 @@
 import { env } from 'cloudflare:test';
 import type { Source } from '../src/contract';
 import { makeCtx, type Ctx, type QueueLike } from '../src/ctx';
+import { handleBucketEvent } from '../src/buckets';
 import { all, type StoredEvent } from '../src/db';
 import { handleEngine } from '../src/engine';
-import type { EngineMsg, Env, WorkMsg } from '../src/env';
+import type { BucketEvent, EngineMsg, Env, WorkMsg } from '../src/env';
 import { runJob } from '../src/jobs/run';
 import { forgetSync, ensureSynced } from '../src/sync';
 import { parseJson } from '../src/util';
@@ -23,7 +24,7 @@ export async function resetDb(db: D1Database): Promise<void> {
   forgetSync();
 }
 
-interface Item { at: number; seq: number; kind: 'engine' | 'work'; body: EngineMsg | WorkMsg }
+interface Item { at: number; seq: number; kind: 'engine' | 'work' | 'uploads'; body: EngineMsg | WorkMsg | BucketEvent }
 
 export class Harness {
   t: number;
@@ -36,10 +37,12 @@ export class Harness {
     this.t = start;
     const push = (kind: Item['kind']) => ({
       send: async (body: unknown, opts?: { delaySeconds?: number }) => {
-        this.items.push({ at: this.t + (opts?.delaySeconds ?? 0) * 1000, seq: this.seq++, kind, body: body as EngineMsg | WorkMsg });
+        this.items.push({ at: this.t + (opts?.delaySeconds ?? 0) * 1000, seq: this.seq++, kind, body: body as Item['body'] });
       },
     }) as QueueLike<never>;
-    this.ctx = makeCtx(testEnv, source, { now: () => this.t, queues: { engine: push('engine') as QueueLike<EngineMsg>, work: push('work') as QueueLike<WorkMsg> } });
+    this.ctx = makeCtx(testEnv, source, { now: () => this.t, queues: {
+      engine: push('engine') as QueueLike<EngineMsg>, work: push('work') as QueueLike<WorkMsg>, uploads: push('uploads') as QueueLike<BucketEvent>,
+    } });
   }
 
   async init(): Promise<this> {
@@ -71,6 +74,7 @@ export class Harness {
   async deliver(it: Item): Promise<void> {
     this.handled.push(it);
     if (it.kind === 'work') await runJob(this.ctx, (it.body as WorkMsg).job);
+    else if (it.kind === 'uploads') await handleBucketEvent(this.ctx, it.body as BucketEvent);
     else await handleEngine(this.ctx, it.body as EngineMsg);
   }
 

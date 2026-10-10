@@ -13,6 +13,17 @@ export type EngineBody =
 export type EngineMsg = EngineBody & { source: Source };
 export type WorkMsg = { job: string; source: Source };
 
+/** An R2 event notification (or one the bucket scan makes up): always live data. */
+export interface BucketEvent {
+  account?: string;
+  action: string;
+  bucket: string;
+  object: { key: string; size?: number; eTag?: string };
+  eventTime?: string;
+  /** Set when the scan queued it rather than R2. */
+  scan?: boolean;
+}
+
 export interface Env {
   DB: D1Database;
   DEMO_DB?: D1Database;
@@ -20,6 +31,8 @@ export interface Env {
   ASSETS?: Fetcher;
   ENGINE_Q: Queue<EngineMsg>;
   WORK_Q: Queue<WorkMsg>;
+  /** Upload events from R2 buckets that units declared as inputs (bound as BUCKET_<NAME>). */
+  UPLOADS_Q?: Queue<BucketEvent>;
   ACCESS_TEAM_DOMAIN?: string;
   ACCESS_AUD?: string;
   DEV_NO_AUTH?: string;
