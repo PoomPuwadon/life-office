@@ -143,21 +143,27 @@ deploy, step 2), and Finance's bookkeeper reads it.
    secret is shown once; it goes only into the phone app.
 2. **A free folder-sync app.** Round Sync (free, open source, built on rclone)
    is the first choice. Add a remote of type S3, provider Cloudflare R2, with
-   the key, secret and endpoint above. Then a sync task from the folder K PLUS
+   the key, secret and endpoint above, and **no_check_bucket** on. A
+   bucket-only token can't list buckets, so browsing that remote shows "Error
+   retrieving directory contents": add a second remote of type **Alias** with
+   target `slips:life-office-slips` (your remote's name, a colon, the bucket)
+   and use that one. Then a copy task from the folder K PLUS
    saves slips to (find it in your gallery's folder list) to
-   `life-office-slips`, **upload only** (never delete on the bucket side), run
-   on a schedule or when files change. FolderSync's free tier is the second
-   choice.
+   the Alias remote's top level, **copy / upload only** (never delete on the
+   bucket side), run on a schedule or when files change. FolderSync's free
+   tier is the second choice.
 3. **Check it.** Make a small transfer in K PLUS and save the slip. Within a
    minute or two it should show in Finance's board as an unlabelled
    transaction, and in the evening batch.
 
 Notes:
 
-- Every slip already in that folder is uploaded on the first sync, and each is
-  read with a paid model call (within the daily spend cap). Point the task at a
-  fresh folder, or limit the first sync to recent files, unless you want the
-  history.
+- Every slip already in that folder is uploaded on the first sync. To skip the
+  history, let the first sync finish **before** choosing the bookkeeper's model:
+  the jobs wait, they can be cleared, and the slips stay remembered as read.
+  Otherwise each old slip is read with a paid model call (within the daily cap).
+- Choose models on each agent's **Anthropic API** row; the "your PC" row is
+  unavailable until phase 5.
 - The same image uploaded twice is read once, and a slip whose reference number
   is already logged is not logged again.
 - If an event is ever missed, admin panel, Data, Upload buckets, **Check now**
