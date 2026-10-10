@@ -110,18 +110,28 @@ me.
 - Built: core, HQ (routing, brief), `_template`, Education and
   Extracurricular shells, plain client (`/`), admin panel (`/admin/`),
   installable app and push, README.
-- Current phase: **2 (Finance), built and waiting for my check.** Design and
-  decisions: `docs/PLAN.md` §15 and `departments/finance/CLAUDE.md`. Core
-  change: upload buckets (`core/src/buckets.ts`, queue `lo-uploads`). 59 tests
-  pass; type check clean. R2 events don't reach a queue in local dev: use the
-  scan (admin, Data, Check now).
-- Left in phase 2: one real slip end to end (sync works; I do it later),
-  then tune the slip prompt on what Haiku reads.
-- GitHub: `PoomPuwadon/life-office`; push at milestones.
+- Phase 2 (Finance) **built and live; I moved on to phase 3 on 11 Oct 2026.**
+  Design and decisions: `docs/PLAN.md` §15 and `departments/finance/CLAUDE.md`.
+  Core change: upload buckets (`core/src/buckets.ts`, queue `lo-uploads`). A
+  real K PLUS slip was read correctly on 11 Oct. Still open: I label it in the
+  21:00 batch (the last part of the done condition); tune the slip prompt if
+  real slips misread.
+- Current phase: **3 (Health), not started.** First step: check Lyfta's API
+  (spec §12 limits and endpoints, whether it needs a paid Lyfta plan) and tell
+  me what you found, then show me the Health design before writing code. Ask
+  me for the exact gain rate. Sleep is phase 4; until then a manual form.
 - Deployed 11 Oct 2026: `life-office.poom-t07.workers.dev` (Access) and
-  `life-office-machine.poom-t07.workers.dev`. Waits use the Engine Durable
-  Object's alarms (`core/src/engine-do.ts`); trips ~1 s late, trim in phase 6.
-  Notes in `docs/PLAN.md` §15. Admin panel looks need a pass later.
+  `life-office-machine.poom-t07.workers.dev`. Deploy with `npm run deploy`.
+  Waits use the Engine Durable Object's alarms (`core/src/engine-do.ts`);
+  trips ~1 s late, trim the engine's reads in phase 6. 59 tests pass.
+- Gotchas: run `wrangler d1 create` / `queues create` from a scratch folder
+  (wrangler offers to rewrite `wrangler.jsonc`); secrets are set by me in my
+  own terminal; models go on an agent's **Anthropic API** row (the "your PC"
+  row waits for phase 5). Windows: long paths break local R2 state, so keep
+  wrangler state under the project's `.wrangler/`.
+- Later: admin panel needs a visual pass; option to make slips wait for my PC
+  once the runner exists (phase 5).
+- GitHub: `PoomPuwadon/life-office`; push at milestones.
 - Undecided, do not build:
   - Whether the fitness coach plans workouts itself, and whether it writes
     them into Lyfta. Read-only until I decide.
