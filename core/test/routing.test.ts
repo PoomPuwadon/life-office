@@ -17,7 +17,7 @@ describe('the chief of staff routes mail sent to the office', () => {
   it('forwards by carrier to the right unit, in the same thread', async () => {
     const h = await new Harness().init();
     await setup(h);
-    const id = await sendFromMe(h.ctx, { to: 'office', subject: 'Practice sessions this week', body: 'How many should I do?' });
+    const id = await sendFromMe(h.ctx, { to: 'office', subject: 'Sample hobby practice', body: 'How many should I do?' });
     await h.run(10 * 60_000);
     const thread = await all<{ id: string; from_tray: string; to_tray: string; status: string; reply_to: string | null }>(h.ctx,
       'SELECT id, from_tray, to_tray, status, reply_to FROM mail WHERE thread_id = (SELECT thread_id FROM mail WHERE id = ?) ORDER BY created_at', id);

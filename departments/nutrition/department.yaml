@@ -1,0 +1,19 @@
+id: nutrition
+name: Nutrition
+color: "#81B29A"
+# The chief of staff routes mail by this description.
+description: Food and eating. Meals and their calories (and protein), the daily calorie target, TDEE and bulking, and gaining weight at the planned rate.
+parent: health
+mail_agent: nutritionist
+shares: []
+inputs: []
+schedule:
+  - { job: headsup, at_setting: headsup_time }
+  - { job: weekly_review, at_setting: review_time, on_setting: review_day }
+# Each kind's urgency is also a setting (mail.<kind>.urgency) I can change, or ask the nutritionist to.
+mail_kinds:
+  headsup: { urgency: urgent }
+  weekly_review: { urgency: normal }
+  mail_reply: { urgency: normal }
+  brief_line: { urgency: low }
+  default: { urgency: normal }

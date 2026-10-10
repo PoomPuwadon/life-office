@@ -79,14 +79,16 @@ me.
 - `core/src/` headless core: `engine.ts` (only writer of carriers, trips,
   agents, mail status), `jobs/`, `providers/`, `mail.ts`, `data.ts` (records,
   memory, files), `settings.ts`, `streaks.ts`, `notify.ts`, `cron.ts`,
-  `demo.ts`, `auth.ts`, `buckets.ts` (upload buckets), `engine-do.ts` (the
+  `demo.ts`, `auth.ts`, `buckets.ts` (upload buckets), `services.ts`
+  (outside services, GET only), `agent-settings.ts` (settings an agent may
+  change, with undo), `engine-do.ts` (the
   engine's single writer and its timers), `api/` (web and machine
   routes), `contract.ts` (what a unit folder implements, imported as
   `@life/core`).
 - `core/migrations/` core schema. `core/test/` tests, harness and the
   test-only `fixtures/departments/sample` unit.
 - `hq/` chief of staff. `departments/<id>/` units; `_template` is copied for
-  new ones.
+  new ones. `health` is a parent only; `fitness` and `nutrition` sit under it.
 - `config/places.yaml` rest places; `config/models.yaml` starting model list.
 - `scripts/gen-registry.ts` builds `generated/` (registry, migrations).
 - `clients/` plain client, admin panel, PWA (in progress). `docs/` spec, plan,
@@ -116,18 +118,23 @@ me.
   real K PLUS slip was read correctly on 11 Oct. Still open: I label it in the
   21:00 batch (the last part of the done condition); tune the slip prompt if
   real slips misread.
-- Current phase: **3 (Health), not started.** First step: check Lyfta's API
-  (spec §12 limits and endpoints, whether it needs a paid Lyfta plan) and tell
-  me what you found, then show me the Health design before writing code. Ask
-  me for the exact gain rate. Sleep is phase 4; until then a manual form.
+- Current phase: **3 (Health), built 11 Oct 2026, waiting for my check.**
+  Design, Lyfta findings and decisions: `docs/PLAN.md` §16 and the
+  `fitness`, `nutrition` and `health` `CLAUDE.md` files. Core changes:
+  outside services, agent-editable settings with undo, mail urgency as a
+  setting, schedule day from a setting. Done when my Lyfta history is
+  imported and both weekly reviews run (Mondays 06:00 and 06:15). Sleep is
+  phase 4; until then a manual form.
 - Deployed 11 Oct 2026: `life-office.poom-t07.workers.dev` (Access) and
   `life-office-machine.poom-t07.workers.dev`. Deploy with `npm run deploy`.
   Waits use the Engine Durable Object's alarms (`core/src/engine-do.ts`);
-  trips ~1 s late, trim the engine's reads in phase 6. 59 tests pass.
+  trips ~1 s late, trim the engine's reads in phase 6. 95 tests pass.
 - Gotchas: run `wrangler d1 create` / `queues create` from a scratch folder
   (wrangler offers to rewrite `wrangler.jsonc`); secrets are set by me in my
   own terminal; models go on an agent's **Anthropic API** row (the "your PC"
-  row waits for phase 5). Windows: long paths break local R2 state, so keep
+  row waits for phase 5). Mail with several actions is handled only when all
+  are answered, so "undo" for an agent's setting change is a reply, not a
+  button. Windows: long paths break local R2 state, so keep
   wrangler state under the project's `.wrangler/`.
 - Later: admin panel needs a visual pass; option to make slips wait for my PC
   once the runner exists (phase 5).

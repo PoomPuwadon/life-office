@@ -1,0 +1,25 @@
+id: fitness
+name: Fitness
+color: "#F2A541"
+# The chief of staff routes mail by this description.
+description: Gym training and workouts (logged in Lyfta), sessions per week, lifts and strength, body weight and weigh-ins, and sleep.
+parent: health
+mail_agent: coach
+# The nutritionist reads weight through the core.
+shares: [weight]
+inputs: []
+# Lyfta, read only (the core allows GET only). Limits a little under Lyfta's own
+# 60 a minute and 5,000 a day.
+services:
+  - { id: lyfta, base: "https://my.lyfta.app", secret: LYFTA_API_KEY, per_minute: 50, per_day: 4000 }
+schedule:
+  - { job: daily_check, at_setting: check_time }
+  - { job: weekly_review, at_setting: review_time, on_setting: review_day }
+# Each kind's urgency is also a setting (mail.<kind>.urgency) I can change, or ask the coach to.
+mail_kinds:
+  missed_session: { urgency: normal }
+  weekly_review: { urgency: normal }
+  mail_reply: { urgency: normal }
+  lyfta_import: { urgency: normal }
+  brief_line: { urgency: low }
+  default: { urgency: normal }

@@ -102,8 +102,10 @@ calls, which stop at the daily spend cap you set in the admin panel.
    node scripts/vapid-keys.ts        # prints the three push-key commands to run
    ```
    Other providers (`OPENAI_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`,
-   `OPENROUTER_API_KEY`) only if you use them. The admin panel shows which are
-   set, never their values.
+   `OPENROUTER_API_KEY`) only if you use them. Keys for a unit's outside
+   services are named in its `department.yaml` (`services:`), e.g.
+   `LYFTA_API_KEY` for the fitness coach. The admin panel shows which are set,
+   never their values.
 7. **Admin panel.** Open `/admin/` and work through Setup: the daily spend cap,
    a model for each agent, and a device for pushes.
 
@@ -171,6 +173,23 @@ Notes:
 - If folder sync proves unreliable, the fallback is an automation app on the
   phone (MacroDroid's free tier, or Tasker, about $3.50 one-off) that uploads
   each new slip.
+
+## Health (fitness coach and nutritionist)
+
+1. **Lyfta key.** Sign in at https://my.lyfta.app/community/api and generate a
+   key (free; shown once; a new one revokes the old). Then:
+   ```bash
+   npx wrangler secret put LYFTA_API_KEY -c wrangler.jsonc
+   ```
+   Within a minute the coach imports your whole history and mails you
+   "Imported N workouts from Lyfta". It only ever reads from Lyfta.
+2. **Admin panel, Setup:** a model for the fitness coach and the nutritionist
+   (their **Anthropic API** row), your sessions target, minimum and maximum,
+   bodyweight target, sleep target, starting TDEE and gain rate.
+3. Log weight, sleep (until the phone bridge) and meals with the forms in the
+   plain client, or mail the units. Mail them to change their small settings
+   too ("make it 4 sessions a week", "heads-up at 19:30"); answer "undo" to
+   take a change back.
 
 ## Backup
 

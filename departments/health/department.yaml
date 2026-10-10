@@ -1,0 +1,13 @@
+# Health only groups two units (fitness and nutrition). It has no agent, so no
+# tray, no records and no settings: mail is routed to the units themselves.
+id: health
+name: Health
+color: "#E07A5F"
+description: Groups the fitness coach and the nutritionist. Mail goes to them, not here.
+parent: null
+mail_agent: null
+shares: []
+inputs: []
+schedule: []
+mail_kinds:
+  default: { urgency: normal }
