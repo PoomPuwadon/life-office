@@ -42,9 +42,9 @@
   },
   "triggers": { "crons": ["* * * * *"] },
   "vars": {
-    "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_AUD": "",
-    "MACHINE_URL": ""
+    "ACCESS_TEAM_DOMAIN": "small-frog-e067.cloudflareaccess.com",
+    "ACCESS_AUD": "34a97f89ccb4b7123741ffe6f4e4034482fffb0cb231ca89b80aa7f97d1bbfe5",
+    "MACHINE_URL": "https://life-office-machine.poom-t07.workers.dev"
   },
   "observability": { "enabled": true }
 }
