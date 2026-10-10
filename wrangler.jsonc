@@ -40,6 +40,9 @@
       { "queue": "lo-uploads", "max_batch_size": 10, "max_batch_timeout": 0, "max_concurrency": 1, "max_retries": 5 }
     ]
   },
+  // The engine's single writer; its alarms time trips and walks (plan §15).
+  "durable_objects": { "bindings": [{ "name": "ENGINE", "class_name": "Engine" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Engine"] }],
   "triggers": { "crons": ["* * * * *"] },
   "vars": {
     "ACCESS_TEAM_DOMAIN": "small-frog-e067.cloudflareaccess.com",

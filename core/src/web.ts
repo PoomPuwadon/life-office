@@ -12,6 +12,8 @@ import { handleEngine } from './engine';
 import type { BucketEvent, EngineMsg, Env, WorkMsg } from './env';
 import { runJob } from './jobs/run';
 
+export { Engine } from './engine-do';
+
 const app = new Hono<{ Bindings: Env }>();
 app.route('/api', apiRouter('live'));
 app.route('/demo/api', apiRouter('demo'));
@@ -43,6 +45,8 @@ export default {
         }
         const ctx = makeCtx(env, body.source, { waitUntil });
         if ('job' in body && !('t' in body)) await runJob(ctx, body.job);
+        // The Engine object is the engine's single writer; the queue only carries messages to it.
+        else if (env.ENGINE) await env.ENGINE.get(env.ENGINE.idFromName(body.source)).send(body as EngineMsg);
         else await handleEngine(ctx, body as EngineMsg);
         msg.ack();
       } catch (e) {

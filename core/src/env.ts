@@ -1,4 +1,5 @@
 import type { Source } from './contract';
+import type { Engine } from './engine-do';
 
 export type EngineBody =
   | { t: 'dispatch' }
@@ -31,6 +32,8 @@ export interface Env {
   ASSETS?: Fetcher;
   ENGINE_Q: Queue<EngineMsg>;
   WORK_Q: Queue<WorkMsg>;
+  /** The engine's single writer, one instance per source; its alarms time trips and walks. */
+  ENGINE?: DurableObjectNamespace<Engine>;
   /** Upload events from R2 buckets that units declared as inputs (bound as BUCKET_<NAME>). */
   UPLOADS_Q?: Queue<BucketEvent>;
   ACCESS_TEAM_DOMAIN?: string;
