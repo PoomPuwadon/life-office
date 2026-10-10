@@ -44,10 +44,10 @@ const readSlip: JobHandler = {
       fake: () => cannedReading(f.bytes),
     });
     if (!reading.is_slip) {
-      await ctx.step('It is not a payment slip');
+      await ctx.step(`It is not a payment slip${reading.what_it_is ? ` (${reading.what_it_is})` : ''}`);
       await ctx.send({
         to: 'me', kind: 'message', name: 'slip_unreadable', subject: `Not a slip: ${j.name ?? 'an upload'}`,
-        body: `${j.name ?? 'This file'} came from the slips folder, but it doesn't look like a payment slip, so nothing was logged. If it was a payment, log it with the spending form.`,
+        body: `${j.name ?? 'This file'} came from the slips folder, but it doesn't look like a payment slip${reading.what_it_is ? `: it looks like ${reading.what_it_is.trim().replace(/\.$/, '')}` : ''}. Nothing was logged. If it was a payment, log it with the spending form.`,
         files: [j.file], key: 'not-a-slip',
       });
       return { logged: false };

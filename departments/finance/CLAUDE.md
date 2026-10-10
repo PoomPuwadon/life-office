@@ -42,7 +42,13 @@ or 69) lose 543; a two-digit year takes whichever reading is nearest the upload
 time. `needs_review` is set when the amount is unclear, missing or disagrees
 with its printed text, or when there is no date (the upload time is used). A
 second slip with a known reference number is not logged again. A file that is
-not a slip gets a `slip_unreadable` mail with the file attached.
+not a slip (e.g. a QR code for receiving money) is never logged: it gets a
+`slip_unreadable` mail with the file attached and the model's few words on what
+it shows (`what_it_is`), so I can tell at a glance whether to ignore it.
+
+First real slip, 11 Oct 2026: Haiku 5.5 read amount, Thai recipient, date and
+reference correctly, about $0.0003 a slip; a payment QR code in the same
+folder was flagged as not a slip.
 
 ## Settings (admin panel; no personal values in code)
 

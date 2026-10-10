@@ -9,7 +9,7 @@ import { baht, bkkDay } from '../lib/parse';
 import { slipSchema, toTxn, type SlipReading } from '../lib/reading';
 
 const mailSchema = z.object({
-  transactions: z.array(slipSchema.omit({ is_slip: true })).describe('Every payment or purchase in the mail and its images. Empty if there is none.'),
+  transactions: z.array(slipSchema.omit({ is_slip: true, what_it_is: true })).describe('Every payment or purchase in the mail and its images. Empty if there is none.'),
   note: z.string().describe('One short sentence: what you found, or why there is nothing to log.'),
 });
 
@@ -50,7 +50,7 @@ const handleMail: JobHandler = {
     const lines: string[] = [];
     let i = 0;
     for (const t of parsed.transactions) {
-      const reading: SlipReading = { ...t, is_slip: true };
+      const reading: SlipReading = { ...t, is_slip: true, what_it_is: null };
       const { txn, at } = await toTxn(ctx, reading, mail.created_at, 'mail', { mail: mail.id, file: images[0] ?? null });
       await ctx.records.add({ type: 'txn', data: txn as unknown as Record<string, unknown>, occurredAt: at, source: 'mail', key: `mail:${mail.id}:${i++}` });
       lines.push(`- ${baht(txn.amount)}${txn.recipient_raw ? ` to ${txn.recipient_raw}` : ''} on ${bkkDay(at)}${txn.needs_review ? ` (needs a look: ${txn.review_reason})` : ''}`);

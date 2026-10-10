@@ -23,7 +23,7 @@ const slips = () => (testEnv as unknown as { BUCKET_SLIPS: R2Bucket }).BUCKET_SL
 let n = 0;
 
 const reading = (o: Partial<SlipReading>): SlipReading => ({
-  is_slip: true, amount_text: '250.00', amount: 250, amount_clear: true, recipient: 'นาย สมชาย ใจดี',
+  is_slip: true, what_it_is: null, amount_text: '250.00', amount: 250, amount_clear: true, recipient: 'นาย สมชาย ใจดี',
   date_text: '10 ต.ค. 69 12:15 น.', ref: null, memo: null, suggested_name: 'Somchai', suggested_category: 'Food', ...o,
 });
 
@@ -168,10 +168,11 @@ describe('Finance: slips', () => {
 
   it('tells me about a file that is not a slip, and logs nothing', async () => {
     const h = await setup();
-    await upload(h, reading({ is_slip: false }));
+    await upload(h, reading({ is_slip: false, what_it_is: 'a QR code for receiving money' }));
     expect((await txns(h)).length).toBe(0);
     const [m] = await myMail(h, 'slip_unreadable');
     expect(m.subject).toMatch(/^Not a slip/);
+    expect(m.body).toContain("doesn't look like a payment slip: it looks like a QR code for receiving money. Nothing was logged.");
   });
 });
 

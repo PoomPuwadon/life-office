@@ -8,6 +8,7 @@ import { baht, parseAmount, parseSlipDate } from './parse';
 
 export const slipSchema = z.object({
   is_slip: z.boolean().describe('True if this is a payment or transfer slip (or a receipt) showing money paid out.'),
+  what_it_is: z.string().nullable().describe('If is_slip is false: what the image shows instead, in a few words (e.g. "a QR code for receiving money"). Otherwise null.'),
   amount_text: z.string().nullable().describe('The amount paid, exactly as printed, e.g. "1,250.00". Null if there is none.'),
   amount: z.number().nullable().describe('The same amount as a number of baht. Null if unclear.'),
   amount_clear: z.boolean().describe('False if any digit of the amount is hard to read or there are several candidate amounts.'),
@@ -33,7 +34,7 @@ export function cannedReading(bytes: ArrayBuffer | null): SlipReading {
     } catch { /* a real image */ }
   }
   return {
-    is_slip: true, amount_text: null, amount: null, amount_clear: false, recipient: 'FAKE PROVIDER: this slip was not really read',
+    is_slip: true, what_it_is: null, amount_text: null, amount: null, amount_clear: false, recipient: 'FAKE PROVIDER: this slip was not really read',
     date_text: null, ref: null, memo: null, suggested_name: null, suggested_category: null,
   };
 }
