@@ -18,8 +18,8 @@
     "run_worker_first": ["/api/*", "/demo/api/*"]
   },
   "d1_databases": [
-    { "binding": "DB", "database_name": "life-office", "database_id": "00000000-0000-0000-0000-000000000001", "migrations_dir": "generated/migrations" },
-    { "binding": "DEMO_DB", "database_name": "life-office-demo", "database_id": "00000000-0000-0000-0000-000000000002", "migrations_dir": "generated/migrations" }
+    { "binding": "DB", "database_name": "life-office", "database_id": "2f5aff47-478e-46c4-92ab-6d04c9f63b6d", "migrations_dir": "generated/migrations" },
+    { "binding": "DEMO_DB", "database_name": "life-office-demo", "database_id": "122192a1-198e-4ae1-895f-b36e9fff9b86", "migrations_dir": "generated/migrations" }
   ],
   // Upload buckets: a unit that declares `inputs: [{bucket: <name>}]` needs a
   // binding called BUCKET_<NAME> here. Their object-created events go to

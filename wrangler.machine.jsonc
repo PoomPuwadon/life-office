@@ -11,7 +11,7 @@
     "@life/core": "./core/src/contract.ts"
   },
   "d1_databases": [
-    { "binding": "DB", "database_name": "life-office", "database_id": "00000000-0000-0000-0000-000000000001", "migrations_dir": "generated/migrations" }
+    { "binding": "DB", "database_name": "life-office", "database_id": "2f5aff47-478e-46c4-92ab-6d04c9f63b6d", "migrations_dir": "generated/migrations" }
   ],
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "life-office-files" }],
   "queues": {
