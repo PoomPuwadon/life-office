@@ -5,6 +5,7 @@ import type { Ctx } from '../ctx';
 import { first } from '../db';
 import { getGlobal } from '../settings';
 import { bkkDay } from '../time';
+import { parseJson } from '../util';
 import { agentProviders, getModel, PROVIDERS, type ModelRow, type ProviderId } from './models';
 
 export type Unavailable = 'no_model' | 'retired' | 'local_off' | 'offline' | 'limited' | 'no_key' | 'spend_cap';
@@ -36,12 +37,13 @@ export async function capReached(ctx: Ctx): Promise<boolean> {
 
 export const RUNNER_FRESH_MS = 90_000;
 
-export async function runnerStatus(ctx: Ctx): Promise<{ online: boolean; limited: boolean; last: number | null; limitedUntil: number | null }> {
-  const r = await first<{ last_heartbeat_at: number | null; limited_until: number | null }>(ctx,
-    'SELECT last_heartbeat_at, limited_until FROM runners ORDER BY last_heartbeat_at DESC LIMIT 1');
+export async function runnerStatus(ctx: Ctx): Promise<{ online: boolean; limited: boolean; last: number | null; limitedUntil: number | null; limits: Record<string, unknown> | null }> {
+  const r = await first<{ last_heartbeat_at: number | null; limited_until: number | null; limits: string | null }>(ctx,
+    'SELECT last_heartbeat_at, limited_until, limits FROM runners ORDER BY last_heartbeat_at DESC LIMIT 1');
   const now = ctx.now();
   const online = !!r?.last_heartbeat_at && now - r.last_heartbeat_at < RUNNER_FRESH_MS;
-  return { online, limited: !!r?.limited_until && r.limited_until > now, last: r?.last_heartbeat_at ?? null, limitedUntil: r?.limited_until ?? null };
+  return { online, limited: !!r?.limited_until && r.limited_until > now, last: r?.last_heartbeat_at ?? null, limitedUntil: r?.limited_until ?? null,
+    limits: parseJson<Record<string, unknown> | null>(r?.limits, null) };
 }
 
 export function keyIsSet(ctx: Ctx, provider: ProviderId): boolean {

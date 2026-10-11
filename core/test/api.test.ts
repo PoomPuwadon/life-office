@@ -61,8 +61,10 @@ describe('web API', () => {
     expect((await api('/api/units/sample/settings', { method: 'PUT', json: { key: 'budget', value: 100 } })).status).toBe(400);
     const month = await api('/api/units/sample/settings', { method: 'PUT', json: { key: 'budget', value: 100, period: '2026-10' } });
     expect(month.body.values.budget.periods[0]).toMatchObject({ value: 100, period: '2026-10' });
-    const locked = await api('/api/settings', { method: 'PUT', json: { key: 'local.enabled', value: true } });
-    expect(locked.status).toBe(400);
+    // Since phase 5 the local switch can be turned on.
+    const local = await api('/api/settings', { method: 'PUT', json: { key: 'local.enabled', value: true } });
+    expect(local.status).toBe(200);
+    await api('/api/settings', { method: 'PUT', json: { key: 'local.enabled', value: false } });
   });
 
   it('manages models and refuses a model an agent cannot use', async () => {

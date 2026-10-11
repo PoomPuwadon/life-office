@@ -16,7 +16,7 @@ const ACTIVE_MS = 10 * 60_000;
 const STEP_SECONDS = 25;
 const TABLES = ['units', 'agents', 'carriers', 'trips', 'mail', 'files', 'mail_files', 'jobs', 'job_steps', 'usage', 'records', 'settings',
   'memory', 'events', 'streak_periods', 'streak_runs', 'xp_awards', 'badges', 'levels', 'problems', 'notices', 'push_subscriptions',
-  'push_log', 'runners', 'briefs', 'once', 'models', 'machine_tokens', 'system_state'];
+  'push_log', 'runners', 'local_calls', 'briefs', 'once', 'models', 'machine_tokens', 'system_state'];
 
 function assertDemo(ctx: Ctx): void {
   if (ctx.source !== 'demo') throw new Error('Demo functions only run on the demo sandbox.');

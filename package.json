@@ -13,7 +13,8 @@
     "migrate:remote": "npm run gen && node scripts/migrate.ts --remote",
     "dev": "npm run build && npm run migrate:local && wrangler dev -c wrangler.jsonc --port 8787",
     "dev:machine": "wrangler dev -c wrangler.machine.jsonc --port 8788",
-    "test": "npm run gen && vitest run",
+    "test": "npm run gen && vitest run && node --test runner/test/stream.test.ts",
+    "runner": "node runner/runner.ts",
     "typecheck": "npm run gen && npm run types && tsc --noEmit -p tsconfig.json && tsc --noEmit -p clients/tsconfig.json",
     "deploy": "npm run build && npm run migrate:remote && wrangler deploy -c wrangler.jsonc && wrangler deploy -c wrangler.machine.jsonc",
     "export": "node scripts/export.ts"

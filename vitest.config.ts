@@ -16,7 +16,7 @@ export default defineConfig(async () => {
         wrangler: { configPath: './wrangler.jsonc' },
         miniflare: {
           // Tests never call a paid model: every call goes to the fake provider.
-          bindings: { TEST_MIGRATIONS: migrations, FAKE_PROVIDER: '1', DEV_NO_AUTH: '1', MACHINE_URL: 'https://machine.test' },
+          bindings: { TEST_MIGRATIONS: migrations, FAKE_PROVIDER: '1', DEV_NO_AUTH: '1', MACHINE_URL: 'https://machine.test', FILE_LINK_SECRET: 'test-only-secret' },
           r2Buckets: Object.fromEntries(testBuckets.map(b => [b.binding, b.bucket_name])),
         },
       }),

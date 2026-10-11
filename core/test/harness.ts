@@ -17,7 +17,7 @@ export const testEnv = env as unknown as Env;
 
 const TABLES = ['units', 'agents', 'carriers', 'trips', 'mail', 'files', 'mail_files', 'jobs', 'job_steps', 'usage', 'records', 'settings',
   'memory', 'events', 'streak_periods', 'streak_runs', 'xp_awards', 'badges', 'levels', 'problems', 'notices', 'push_subscriptions',
-  'push_log', 'runners', 'briefs', 'once', 'models', 'machine_tokens', 'system_state'];
+  'push_log', 'runners', 'local_calls', 'briefs', 'once', 'models', 'machine_tokens', 'system_state'];
 
 export async function resetDb(db: D1Database): Promise<void> {
   await db.batch(TABLES.map(t => db.prepare(`DELETE FROM ${t}`)));

@@ -8,13 +8,14 @@ import { createOpenAI } from '@ai-sdk/openai';
 import { createOpenRouter } from '@openrouter/ai-sdk-provider';
 import { APICallError, generateText, Output, stepCountIs, tool, type LanguageModel, type ModelMessage, type ToolSet } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
-import type { z } from 'zod';
+import { z } from 'zod';
 import type { JobCtx } from '../contract';
 import type { Ctx } from '../ctx';
 import { getFile } from '../data';
-import { run, Tx } from '../db';
+import { first, run, Tx } from '../db';
 import type { JobDb } from '../jobs/create';
 import { raiseSpendNotice } from '../jobs/create';
+import { localCall } from '../local';
 import type { AgentDef } from '../registry/types';
 import { SHARED_TOOLS } from '../tools';
 import { bkkDay } from '../time';
@@ -94,7 +95,7 @@ async function recordUsage(ctx: Ctx, jobId: string | null, row: ModelRow, input:
 
 /** "Try it" on the Models page: one tiny request to check the model ID works. Counts toward today's spend. */
 export async function tryModel(ctx: Ctx, row: ModelRow): Promise<{ ok: boolean; latency_ms: number; cost_usd: number; reply?: string; error?: string }> {
-  if (row.provider === 'claude-local') return { ok: false, latency_ms: 0, cost_usd: 0, error: 'Models on your PC can be tried once the local runner exists (phase 5).' };
+  if (row.provider === 'claude-local') return { ok: false, latency_ms: 0, cost_usd: 0, error: 'Models on your PC cannot be tried from here. They run when a job uses them while the runner is on.' };
   const entry: PlanEntry = { provider: row.provider, model: row.model, row, paid: true, available: true, reason: null };
   if (!keyIsSet(ctx, row.provider)) return { ok: false, latency_ms: 0, cost_usd: 0, error: 'Its API key is not set.' };
   if (await capReached(ctx)) return { ok: false, latency_ms: 0, cost_usd: 0, error: 'The daily spend cap is reached (or not set), so paid calls are off.' };
@@ -121,10 +122,11 @@ export interface ModelRequest {
   fake: () => unknown;
 }
 
-export interface CallState { attempts: Record<string, number> }
+/** `seq` counts the model calls in this run of the job, so a replay finds each call's saved answer from the PC. */
+export interface CallState { attempts: Record<string, number>; seq: number }
 
 export function loadCallState(job: JobDb): CallState {
-  return { attempts: parseJson<Record<string, number>>(job.provider_state, {}) };
+  return { attempts: parseJson<Record<string, number>>(job.provider_state, {}), seq: 0 };
 }
 
 async function buildMessages(ctx: Ctx, req: ModelRequest): Promise<ModelMessage[]> {
@@ -137,8 +139,15 @@ async function buildMessages(ctx: Ctx, req: ModelRequest): Promise<ModelMessage[
   return [{ role: 'user', content: parts }];
 }
 
-function buildTools(jctx: JobCtx, agent: AgentDef, unitTools: { name: string; description: string; input: z.ZodType; run(c: JobCtx, i: unknown): Promise<unknown> }[], names: string[] | undefined): ToolSet | undefined {
-  const allowed = (names ?? agent.tools).filter(n => agent.tools.includes(n));
+type UnitTool = { name: string; description: string; input: z.ZodType; run(c: JobCtx, i: unknown): Promise<unknown> };
+
+/** The tools this call may use: the ones it asks for, from the agent's list, that exist. */
+export function allowedTools(agent: AgentDef, unitTools: UnitTool[], names: string[] | undefined): string[] {
+  return (names ?? agent.tools).filter(n => agent.tools.includes(n) && (SHARED_TOOLS.some(t => t.name === n) || unitTools.some(t => t.name === n)));
+}
+
+function buildTools(jctx: JobCtx, agent: AgentDef, unitTools: UnitTool[], names: string[] | undefined): ToolSet | undefined {
+  const allowed = allowedTools(agent, unitTools, names);
   if (!allowed.length) return undefined;
   const set: ToolSet = {};
   for (const name of allowed) {
@@ -156,6 +165,12 @@ function buildTools(jctx: JobCtx, agent: AgentDef, unitTools: { name: string; de
   return set;
 }
 
+/** Claude Code checks `--json-schema` as draft-07 and refuses a `$schema` it does not know. */
+function cliSchema(schema: z.ZodType): unknown {
+  const { $schema: _, ...rest } = z.toJSONSchema(schema, { target: 'draft-7' }) as Record<string, unknown>;
+  return rest;
+}
+
 /**
  * Runs one model call for a job, trying the agent's providers in order.
  * Retryable errors wait (RetryLater) up to MAX_ATTEMPTS per provider, then fall through.
@@ -163,11 +178,46 @@ function buildTools(jctx: JobCtx, agent: AgentDef, unitTools: { name: string; de
 export async function callModel(ctx: Ctx, job: JobDb, agent: AgentDef, jctx: JobCtx, state: CallState, req: ModelRequest): Promise<unknown> {
   const plan = await providerPlan(ctx, agent.id);
   const unitTools = ctx.reg.tools(job.unit_id);
+  const seq = state.seq++;
+  // Once the PC has this call, the saved call decides (its answer, or its time
+  // running out), whether or not the PC is still online.
+  const local = ctx.source === 'demo' ? undefined : plan.find(e => e.provider === 'claude-local' && e.row && !e.row.retired_at);
+  const saved = local ? await first<{ status: string }>(ctx, 'SELECT status FROM local_calls WHERE job_id = ? AND seq = ? AND model = ?', job.id, seq, local.model) : null;
+  const pcHasIt = !!saved && saved.status !== 'released';
+  // A job that can wait holds out for the PC (off, or at its limit) until its
+  // deadline, unless the PC already had its turn at this job.
+  const preferred = plan.find(e => e.row && !e.row.retired_at);
+  if (!pcHasIt && preferred?.provider === 'claude-local' && (preferred.reason === 'offline' || preferred.reason === 'limited')
+      && job.patience === 'can_wait' && job.deadline_at != null && ctx.now() < job.deadline_at
+      && (state.attempts[modelKey(preferred.provider, preferred.model!)] ?? 0) < MAX_ATTEMPTS) {
+    throw new WaitForProvider('provider_offline');
+  }
   for (const e of plan) {
-    if (!e.row || !e.available) continue;
+    if (!e.row || !(e.available || (e === local && pcHasIt))) continue;
     const key = modelKey(e.provider, e.model!);
     if ((state.attempts[key] ?? 0) >= MAX_ATTEMPTS) continue;
-    if (e.provider === 'claude-local') continue; // The local runner path arrives in phase 5.
+    if (e.provider === 'claude-local') {
+      if (e !== local) continue;
+      const row = e.row;
+      const out = await localCall(ctx, job, seq, e.model!, async () => ({
+        system: req.system, prompt: req.prompt, images: req.images ?? [],
+        tools: allowedTools(agent, unitTools, req.tools), max_turns: req.maxSteps ?? 8,
+        json_schema: req.schema ? cliSchema(req.schema) : null,
+      }), () => jctx.step(`Sent to your PC (${row.name})`, 'model'));
+      if (out.ok) {
+        const parsed = req.schema ? req.schema.safeParse(out.value) : { success: true as const, data: typeof out.value === 'string' ? out.value : JSON.stringify(out.value) };
+        if (parsed.success) {
+          await run(ctx, 'UPDATE jobs SET provider = ?, model = ?, wait_reason = NULL WHERE id = ?', e.provider, e.model, job.id);
+          return parsed.data;
+        }
+        state.attempts[key] = MAX_ATTEMPTS;
+        await jctx.step(`${row.name} answered in the wrong shape`, 'model');
+        continue;
+      }
+      state.attempts[key] = MAX_ATTEMPTS;
+      await jctx.step(`${row.name}: ${out.why.slice(0, 160)}`, 'model');
+      continue;
+    }
     const model = ctx.fake
       ? fakeModel(e.provider, e.model!, () => { const v = req.fake(); return typeof v === 'string' ? v : JSON.stringify(v); })
       : realModel(ctx, e);
@@ -186,7 +236,7 @@ export async function callModel(ctx: Ctx, job: JobDb, agent: AgentDef, jctx: Job
         const u = s.usage;
         await recordUsage(ctx, job.id, e.row, u.inputTokens ?? 0, u.outputTokens ?? 0, u.inputTokenDetails?.cacheReadTokens ?? 0);
       }
-      await run(ctx, 'UPDATE jobs SET provider = ?, model = ? WHERE id = ?', e.provider, e.model, job.id);
+      await run(ctx, 'UPDATE jobs SET provider = ?, model = ?, wait_reason = NULL WHERE id = ?', e.provider, e.model, job.id);
       return req.schema ? result.output : result.text;
     } catch (err) {
       const retryable = APICallError.isInstance(err) ? err.isRetryable : !(err instanceof Error && /schema|parse|invalid/i.test(err.message));

@@ -191,6 +191,14 @@ Notes:
    too ("make it 4 sessions a week", "heads-up at 19:30"); answer "undo" to
    take a change back.
 
+## Your PC (local runner)
+
+Agents whose provider list starts with **Your PC** run their model calls
+through Claude Code on your PC, on your Claude subscription. When the PC is
+off, a job that can wait waits until its deadline, then uses the next provider;
+anything you are waiting on goes to the next provider at once. Setup steps,
+start-at-login steps and how it is locked down: `runner/CLAUDE.md`.
+
 ## Backup
 
 ```bash

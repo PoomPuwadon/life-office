@@ -979,3 +979,40 @@ calls with the real key on 11 Oct).
 - Considered and dropped: a "builders" department that writes code. Code
   changes stay with Claude Code (repo, tests, my review); the runner stays
   locked down.
+
+## 17. Phase 5 (local runner and MCP endpoint)
+
+**Check (11 Oct 2026, Claude Code 2.1.296):** `claude -p` runs on the claude.ai
+login (Pro plan, `apiKeySource: none`). With `--tools ""` and
+`--strict-mcp-config` only the core's MCP tools are visible; an HTTP MCP server
+with a bearer header and plain JSON replies works; images go in through
+`--input-format stream-json`; `--json-schema` returns `structured_output`
+(draft-07 only, no 2020-12 `$schema`). `--bare` cannot use the login and
+`--safe-mode` drops the MCP server. Usage arrives as `rate_limit_event`
+(5-hour and 7-day windows). A reached limit is untested.
+
+**Design:** park and replay. A job's model call on the PC is saved in
+`local_calls`; the job stays `running` (wait reason `runner`); the runner
+claims, runs and finishes it; the job runs again and gets the saved answer.
+Details and the fall-through rules: `runner/CLAUDE.md`.
+
+**Schema:** `core/migrations/0002_runner.sql` adds `local_calls` and
+`runners.limits`.
+
+**API (machine Worker):** `POST /runner/heartbeat` · `/runner/claim` ·
+`/runner/calls/:id/steps|finish|fail|release` (runner token; §5 said
+`/runner/jobs/:id/…`, changed because the unit is one model call) ·
+`GET /files/:id?exp=&sig=` (signed, 10 min) · `POST /mcp` (JSON-RPC:
+`initialize`, `ping`, `tools/list`, `tools/call`; per-call token signed with
+`FILE_LINK_SECRET`; `GET` answers 405). Admin status adds `runner.limits`.
+
+**Dependencies:** none. `@modelcontextprotocol/sdk` (§8) is not used: the
+JSON-RPC part is small and Claude Code accepts it.
+
+**Your decisions (11 Oct 2026):** `/mcp` takes only the runner's call tokens
+for now; start-at-login is a Task Scheduler task you set up
+(`runner/CLAUDE.md`); real small runs are fine for the live check.
+
+**Done when** a `can_wait` job runs on the PC, and the same kind of job falls
+back to the API when the PC is off. Checked locally on 11 Oct 2026 with a real
+Claude Code run (the chief's routing, on Haiku); the live check is yours.

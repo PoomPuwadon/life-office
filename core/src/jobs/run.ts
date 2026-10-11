@@ -5,6 +5,7 @@
 import type { Ctx } from '../ctx';
 import { kick, queueWork } from '../ctx';
 import { first, run, Tx } from '../db';
+import { AwaitRunner } from '../local';
 import { getMail, unitSend } from '../mail';
 import { loadCallState, RetryLater, WaitForProvider } from '../providers/call';
 import { HQ } from '../registry';
@@ -47,6 +48,12 @@ export async function runJob(ctx: Ctx, jobId: string): Promise<void> {
         .run('INSERT INTO job_steps (job_id, at, tool, label) VALUES (?, ?, NULL, ?)', jobId, ctx.now(), `Busy provider. Trying again in ${e.seconds} s.`)
         .commit();
       await queueWork(ctx, jobId, e.seconds);
+      return;
+    }
+    if (e instanceof AwaitRunner) {
+      // The PC has the call. The agent stays at its desk; the answer (or the
+      // lease running out, via the sweep) brings the job back here.
+      await run(ctx, "UPDATE jobs SET wait_reason = 'runner', provider_state = ?, lease_until = ? WHERE id = ?", JSON.stringify(state.attempts), e.leaseUntil, jobId);
       return;
     }
     if (e instanceof WaitForProvider) {

@@ -10,3 +10,4 @@ public/
 coverage/
 worker-configuration.d.ts
 backups/
+runner/config.json

@@ -4,11 +4,11 @@
 
 import type { Ctx } from './ctx';
 import { kick, queueWork } from './ctx';
-import { all, first, once, run, Tx } from './db';
+import { all, emit, first, getState, once, run, setState, Tx } from './db';
 import { refreshAttention } from './engine';
 import { createJob } from './jobs/create';
 import { clearNotice, openProblem, resolveProblems } from './notify';
-import { capReached } from './providers/plan';
+import { capReached, runnerStatus } from './providers/plan';
 import { HQ } from './registry';
 import { getSetting, numberSetting } from './settings';
 import { recomputeAll } from './streaks';
@@ -27,6 +27,7 @@ export async function tick(ctx: Ctx): Promise<void> {
     ['brief', () => briefTick(ctx, now, today)],
     ['stuck mail', () => stuckMail(ctx, now)],
     ['sweep', () => sweep(ctx, now)],
+    ['runner', () => runnerGone(ctx)],
     ['attention', () => refreshAttention(ctx)],
     ['reeval', () => kick(ctx, { t: 'reeval' })],
   ];
@@ -120,6 +121,14 @@ async function stuckMail(ctx: Ctx, now: number): Promise<void> {
     }
     await tx.commit();
   }
+}
+
+/** The runner's heartbeat stopped: say so once (the PC coming back is said by its next heartbeat). */
+async function runnerGone(ctx: Ctx): Promise<void> {
+  const r = await runnerStatus(ctx);
+  if (r.online || r.last == null || (await getState(ctx, 'runner_offline_noted')) === String(r.last)) return;
+  await setState(ctx, 'runner_offline_noted', String(r.last));
+  await emit(ctx, 'provider.offline', { provider: 'claude-local', last_heartbeat: new Date(r.last).toISOString() });
 }
 
 /** Finishes anything a lost queue message left behind. */

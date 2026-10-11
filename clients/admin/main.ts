@@ -97,7 +97,7 @@ async function pgSetup(): Promise<string> {
   const fmt = (i: any) => (i.value == null || i.value === '' ? '' : typeof i.value === 'object' ? JSON.stringify(i.value) : String(i.value));
   return ph('Setup', 'Everything only you can enter, in one list. Nothing personal is typed into the code: until you set something, the part that needs it waits and says why.') + `
   <div class="tiles">
-    <a class="tile" href="#spending"><span class="tl">Your PC</span><span class="tv"><span class="chip ${status.runner.online ? 'ok' : ''}"><span class="d"></span>${status.runner.online ? 'Online' : 'Offline'}</span></span><span class="ts">${status.runner.online ? `Last heartbeat ${iso2day(status.runner.last_heartbeat)}` : 'The local runner arrives in phase 5.'}</span></a>
+    <a class="tile" href="#spending"><span class="tl">Your PC</span><span class="tv"><span class="chip ${status.runner.online ? 'ok' : ''}"><span class="d"></span>${status.runner.online ? 'Online' : 'Offline'}</span></span><span class="ts">${status.runner.online ? `Last heartbeat ${iso2day(status.runner.last_heartbeat)}` : 'Start the runner on your PC to use it.'}</span></a>
     <a class="tile" href="#spending"><span class="tl">Spent today</span><span class="tv">${usd(sp.today_usd)} <small>of ${sp.cap_usd == null ? 'no cap' : usd(sp.cap_usd)}</small></span><div class="meter"><i style="width:${pct}%"></i></div></a>
     <a class="tile" href="#problems"><span class="tl">Problems</span><span class="tv">${status.problems_open ? `${status.problems_open} open` : 'None'}</span><span class="ts">${status.problems_open ? 'See the problem list.' : 'Nothing is stuck.'}</span></a>
     <div class="tile"><span class="tl">Trips</span><span class="tv">${status.trips.sample ? `${((status.trips.late_ms_p95 ?? 0) / 1000).toFixed(1)} s` : '—'}</span><span class="ts">${status.trips.sample ? `How late arrivals run (95th percentile, last ${status.trips.sample}).` : 'No trips yet.'}</span></div>
@@ -110,6 +110,14 @@ async function pgSetup(): Promise<string> {
         <span><b>${esc(i.label)}</b>${fmt(i) ? `<span class="v">${esc(fmt(i))}</span>` : ''}</span>
         <button class="btn ${i.done ? 'ghost' : 'primary'} sm" type="button" data-go="${esc(i.go)}">${i.done ? 'Change' : 'Set'}</button></div>`).join('')).join('')}</div>
   </div>`;
+}
+
+/** Your Claude plan's usage, as the runner last saw it. */
+function runnerLimits(r: any): string {
+  const pct = (v: unknown) => (typeof v === 'number' ? `${Math.round(v * 100)}%` : null);
+  const parts = [pct(r.limits?.five_hour) && `5-hour ${pct(r.limits.five_hour)}`, pct(r.limits?.seven_day) && `7-day ${pct(r.limits.seven_day)}`].filter(Boolean);
+  const limited = r.limited_until && Date.parse(r.limited_until) > Date.now() ? ` Limit reached until ${iso2day(r.limited_until)}.` : '';
+  return (parts.length ? ` Claude usage: ${parts.join(', ')}.` : '') + limited;
 }
 
 const PROVIDER_NAMES: Record<string, string> = { 'claude-local': 'Your PC', 'anthropic-api': 'Anthropic API', 'openai-api': 'OpenAI API', 'google-api': 'Google API', 'openrouter-api': 'OpenRouter' };
@@ -158,7 +166,7 @@ async function pgAgents(): Promise<string> {
       const choices = ms.filter(m => m.provider === e.provider && (!m.retired_at || m.model === e.model));
       const off = e.provider === 'claude-local' && !localOn;
       let note = '';
-      if (off) note = '<span class="pnote">Skipped until the local runner exists (phase 5). The model you pick is kept for then.</span>';
+      if (off) note = '<span class="pnote">Skipped while “Use your PC first” is off. The model you pick is kept for then.</span>';
       else if (!keySet(e.provider)) note = '<span class="pnote bad">Skipped: its API key is not set. See Spending.</span>';
       else if (!e.model && choices.length) note = '<span class="pnote">Skipped until you choose a model.</span>';
       return `<li class="prow${off ? ' off' : ''}"><span class="ord">${i + 1}</span>
@@ -331,7 +339,7 @@ async function pgSpending(): Promise<string> {
       ${byModel.rows.map((r: any) => `<tr><td>${esc(modelName(r.key))}</td><td class="num">${r.calls}</td><td class="num">${Number(r.input_tokens ?? 0).toLocaleString()}</td><td class="num">${Number(r.output_tokens ?? 0).toLocaleString()}</td><td class="num">${usd(r.cost_usd, 4)}</td></tr>`).join('')}
       </tbody></table></div>` : '<p class="note">No paid calls this month.</p>'}</div>
     <div class="blk"><h2 class="h2">Cap and your PC</h2>
-      <div class="rows"><div class="rw"><span><b>Local runner</b><span class="sub">${status.runner.online ? `Online. Last heartbeat ${iso2day(status.runner.last_heartbeat)}.` : 'No heartbeat. It sends one every 30 seconds while your PC is on (phase 5).'}</span></span><span class="chip ${status.runner.online ? 'ok' : ''}"><span class="d"></span>${status.runner.online ? 'Online' : 'Offline'}</span></div></div>
+      <div class="rows"><div class="rw"><span><b>Local runner</b><span class="sub">${status.runner.online ? `Online. Last heartbeat ${iso2day(status.runner.last_heartbeat)}.${runnerLimits(status.runner)}` : 'No heartbeat. It sends one every 30 seconds while the runner is on.'}</span></span><span class="chip ${status.runner.online ? 'ok' : ''}"><span class="d"></span>${status.runner.online ? 'Online' : 'Offline'}</span></div></div>
       ${groupCards(g, 'spending')}</div>
     <div class="blk"><h2 class="h2">API keys</h2><div class="rows">${secrets.map((k, i) => `<div class="rw"><span><b>${esc(k.name)}</b><span class="sub mono">${esc(k.secret)}</span></span>
       <span class="row">${k.set ? '<span class="chip ok">Set</span>' : `<span class="chip warn">Not set</span><button class="btn ghost sm" type="button" data-copy="npx wrangler secret put ${esc(k.secret)} -c wrangler.jsonc" data-target="cmd-${i}">Copy command</button>`}</span>
@@ -616,7 +624,7 @@ async function onAct(b: HTMLElement): Promise<void> {
     case 'newtoken':
       openDialog(`<h2 id="dlg-t">Create a machine token</h2><form id="token-form" novalidate>
         <label class="fld" for="tok-name">Name<input id="tok-name" name="tname" placeholder="e.g. Home PC" autocomplete="off"></label>
-        <label class="fld" for="tok-kind">Used by<select id="tok-kind" name="tkind"><option value="runner">Runner on your PC</option><option value="bridge">Phone bridge</option><option value="mcp">MCP client</option></select></label>
+        <label class="fld" for="tok-kind">Used by<select id="tok-kind" name="tkind"><option value="runner">Runner on your PC</option><option value="bridge">Phone bridge</option><option value="mcp">MCP client (not used yet)</option></select></label>
         <p class="err" hidden></p><div class="row"><button class="btn primary" type="submit">Create token</button><button class="btn ghost" type="button" data-act="dlgclose">Cancel</button></div></form>`);
       return;
     case 'revoke': st.confirm = `tok:${b.dataset.id}`; await render(); return;

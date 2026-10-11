@@ -82,7 +82,8 @@ me.
   `demo.ts`, `auth.ts`, `buckets.ts` (upload buckets), `services.ts`
   (outside services, GET only), `agent-settings.ts` (settings an agent may
   change, with undo), `engine-do.ts` (the
-  engine's single writer and its timers), `api/` (web and machine
+  engine's single writer and its timers), `local.ts` (model calls parked for
+  my PC's runner), `mcp.ts` (the MCP endpoint), `api/` (web and machine
   routes), `contract.ts` (what a unit folder implements, imported as
   `@life/core`).
 - `core/migrations/` core schema. `core/test/` tests, harness and the
@@ -129,19 +130,24 @@ me.
   = HC Webhook app posting to `/ingest/health` (`bridge/CLAUDE.md`). Core
   change: an ingest body without `items` is one item. Phone set up. Still open:
   see a real night arrive on its own (and whether it has stages).
+- Phase 5 (local runner and MCP endpoint) **built 11 Oct 2026, waiting for
+  my check.** `claude -p` runs on my Pro login (no API key), locked down to
+  the core's MCP tools. Design: `docs/PLAN.md` §17 and `runner/CLAUDE.md`.
+  Core change: `local_calls` (job's model call parked for the PC, then
+  replayed). Still open: deploy, set `FILE_LINK_SECRET`, start the runner,
+  and see a `can_wait` job run on the PC and fall back when it is off.
 - Deployed 11 Oct 2026: `life-office.poom-t07.workers.dev` (Access) and
   `life-office-machine.poom-t07.workers.dev`. Deploy with `npm run deploy`.
   Waits use the Engine Durable Object's alarms (`core/src/engine-do.ts`);
   trips ~1 s late, trim the engine's reads in phase 6. 100 tests pass.
 - Gotchas: run `wrangler d1 create` / `queues create` from a scratch folder
   (wrangler offers to rewrite `wrangler.jsonc`); secrets are set by me in my
-  own terminal; models go on an agent's **Anthropic API** row (the "your PC"
-  row waits for phase 5). Mail with several actions is handled only when all
+  own terminal; models go on an agent's **Anthropic API** row, or its
+  **Your PC** row once the runner is set up. Mail with several actions is handled only when all
   are answered, so "undo" for an agent's setting change is a reply, not a
   button. Windows: long paths break local R2 state, so keep
   wrangler state under the project's `.wrangler/`.
-- Later: admin panel needs a visual pass; option to make slips wait for my PC
-  once the runner exists (phase 5).
+- Later: admin panel needs a visual pass; option to make slips wait for my PC.
 - GitHub: `PoomPuwadon/life-office`; push at milestones.
 - Undecided, do not build:
   - Whether the fitness coach plans workouts itself, and whether it writes

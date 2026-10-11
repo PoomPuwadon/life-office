@@ -5,3 +5,5 @@ DEV_NO_AUTH=1
 FAKE_PROVIDER=1
 # Where the machine Worker runs locally (npm run dev:machine).
 MACHINE_URL=http://localhost:8788
+# Signs attachment links and job tokens for the runner. Any long random text.
+FILE_LINK_SECRET=change-me-to-random-text

@@ -27,7 +27,6 @@ export const GLOBAL_SETTINGS: GlobalSettingDef[] = [
   { group: 'spending', key: 'spend.daily_cap_usd', label: 'Daily spend cap', type: 'money', unit: 'US dollars a day', setup: true,
     help: 'Paid model calls stop when today’s spend reaches this. It resets at midnight, Bangkok time. Until you set it, paid calls stay off.' },
   { group: 'spending', key: 'local.enabled', label: 'Use your PC first', type: 'toggle', default: false,
-    locked: 'You can turn this on once the local runner exists (phase 5).',
     help: 'Agents whose list starts with your PC use it while it is on.' },
   { group: 'spending', key: 'runner.time_limit_minutes', label: 'Give your PC at most', type: 'number', unit: 'minutes per job', min: 1, max: 60, default: 10,
     help: 'A job your PC has not finished by then goes to the next provider.' },
