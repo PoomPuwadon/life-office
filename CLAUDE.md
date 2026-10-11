@@ -130,12 +130,14 @@ me.
   = HC Webhook app posting to `/ingest/health` (`bridge/CLAUDE.md`). Core
   change: an ingest body without `items` is one item. Phone set up. Still open:
   see a real night arrive on its own (and whether it has stages).
-- Phase 5 (local runner and MCP endpoint) **built 11 Oct 2026, waiting for
-  my check.** `claude -p` runs on my Pro login (no API key), locked down to
-  the core's MCP tools. Design: `docs/PLAN.md` §17 and `runner/CLAUDE.md`.
-  Core change: `local_calls` (job's model call parked for the PC, then
-  replayed). Still open: deploy, set `FILE_LINK_SECRET`, start the runner,
-  and see a `can_wait` job run on the PC and fall back when it is off.
+- Phase 5 (local runner and MCP endpoint) **deployed 11 Oct 2026, waiting
+  for my check.** Design: `docs/PLAN.md` §17 and `runner/CLAUDE.md`. Core
+  change: `local_calls` (a job's model call parked for the PC, then
+  replayed). Part 1 passed 11 Oct: a test nutrition review (`can_wait`) ran on
+  my PC (Sonnet, $0); its memory entry was then removed so Monday's can save.
+  Part 2 set up: runner stopped and `jobs.deadline_hours` = 1, so Monday's
+  06:00/06:15 reviews should fall back to the API at about 07:00/07:15. Then:
+  set `jobs.deadline_hours` back to 12, start the runner, set up Task Scheduler.
 - Deployed 11 Oct 2026: `life-office.poom-t07.workers.dev` (Access) and
   `life-office-machine.poom-t07.workers.dev`. Deploy with `npm run deploy`.
   Waits use the Engine Durable Object's alarms (`core/src/engine-do.ts`);
