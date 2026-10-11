@@ -118,13 +118,17 @@ me.
   real K PLUS slip was read correctly on 11 Oct. Still open: I label it in the
   21:00 batch (the last part of the done condition); tune the slip prompt if
   real slips misread.
-- Current phase: **3 (Health), built 11 Oct 2026, waiting for my check.**
+- Phase 3 (Health) **built and live; I moved on to phase 4 on 11 Oct 2026.**
   Design, Lyfta findings and decisions: `docs/PLAN.md` §16 and the
   `fitness`, `nutrition` and `health` `CLAUDE.md` files. Core changes:
   outside services, agent-editable settings with undo, mail urgency as a
-  setting, schedule day from a setting. Done when my Lyfta history is
-  imported and both weekly reviews run (Mondays 06:00 and 06:15). Sleep is
-  phase 4; until then a manual form.
+  setting, schedule day from a setting. My Lyfta history (47 workouts) was
+  imported on 11 Oct. Still open: both weekly reviews run on Monday 12 Oct
+  (06:00 and 06:15), once I have chosen the two agents' models.
+- Current phase: **4 (phone bridge for sleep), not started.** First step:
+  check that Mi Fitness writes sleep (with stages) into Health Connect, then
+  propose the simplest bridge (spec §12 "Sleep") before building one. Until
+  then sleep is the fitness coach's manual form.
 - Deployed 11 Oct 2026: `life-office.poom-t07.workers.dev` (Access) and
   `life-office-machine.poom-t07.workers.dev`. Deploy with `npm run deploy`.
   Waits use the Engine Durable Object's alarms (`core/src/engine-do.ts`);
