@@ -88,6 +88,14 @@ planned rate, TDEE week by week, today's meals.
   heads-up, Monday reviews, TDEE as a dated setting).
 - Protein is stored when given and averaged in the review; there is no
   protein target yet.
+- **Idea, not planned (11 Oct 2026):** meals from Cronometer. Cronometer can
+  write nutrition to Health Connect, and the phone bridge (HC Webhook, phase 4)
+  could send a `nutrition` list in the same `/ingest/health` post as sleep; this
+  unit would declare the `health` input and save each entry as a `meal`. Only
+  if I stop liking the form/mail way. Known gaps: HC Webhook sends only
+  kcal, macros, sugar, sodium, fiber and a name (no micronutrients); some users
+  report Cronometer not writing to Health Connect; deletes in Cronometer would
+  not reach us. Do not build until I ask.
 
 ## How to test
 

@@ -132,6 +132,10 @@ describe('machine endpoints use their own tokens', () => {
     expect(await first.json()).toMatchObject({ accepted: 1, duplicates: 0 });
     const again = await machine('/ingest/sample', { method: 'POST', headers: auth, body: JSON.stringify({ items: [item] }) });
     expect(await again.json()).toMatchObject({ accepted: 0, duplicates: 1 });
+    // A body without "items" is one item.
+    const bare = await machine('/ingest/sample', { method: 'POST', headers: auth, body: JSON.stringify({ minutes: 25, at: '2026-10-10T06:00:00Z' }) });
+    expect(await bare.json()).toMatchObject({ accepted: 1, duplicates: 0 });
+    expect((await machine('/ingest/sample', { method: 'POST', headers: auth, body: '[1]' })).status).toBe(400);
     expect((await machine('/ingest/nothing', { method: 'POST', headers: auth, body: '{"items":[]}' })).status).toBe(404);
     const runnerToken = (await api('/api/admin/tokens', { method: 'POST', json: { name: 'PC', kind: 'runner' } })).body.token;
     expect((await machine('/ingest/sample', { method: 'POST', headers: { authorization: `Bearer ${runnerToken}` }, body: '{"items":[]}' })).status).toBe(401);

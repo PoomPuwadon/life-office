@@ -46,6 +46,9 @@ export function machineRouter(): Hono<{ Bindings: Env; Variables: Vars }> {
     if (!handlers.length) return c.json({ error: `No unit takes input from "${source}".` }, 404);
     let b: unknown;
     try { b = await c.req.json(); } catch { return c.json({ error: 'Send JSON: {"items": [...]}.' }, 400); }
+    // An app that sends its own shape (e.g. HC Webhook's one object per sync)
+    // is passed on whole, as a single item.
+    if (b && typeof b === 'object' && !Array.isArray(b) && !('items' in b)) b = { items: [b] };
     const items = z.object({ items: z.array(z.unknown()).max(1000) }).safeParse(b);
     if (!items.success) return c.json({ error: 'Send JSON: {"items": [...]}.' }, 400);
     let accepted = 0, duplicates = 0;

@@ -37,6 +37,13 @@ line) make no model calls.
    date, optional stage minutes). One of each per day; a second replaces it.
 3. **Mail** (`handlers/mail.ts`): weight, sleep, what to do about this week,
    setting changes, questions. "undo" takes back the latest setting changes.
+4. **Phone bridge** (`inputs: [health]`, `handlers/health.ts`,
+   `lib/bridge.ts`): HC Webhook's post to `/ingest/health` (see
+   `bridge/CLAUDE.md`). Each `sleep` session becomes the night of the Bangkok
+   day it ended, stage minutes summed (deep, light, REM, awake; awake includes
+   out of bed). Unchanged night = duplicate; a changed one, or a form/mail
+   entry for the same night, is replaced. A shorter sleep that doesn't overlap
+   the saved night (a nap) is ignored. Future days are skipped.
 
 ## Records (generic records table)
 
@@ -46,7 +53,7 @@ line) make no model calls.
 | `program` | one record: `lyfta_id`, `title`, `days` [{`id`, `title`, `exercises` [{`id`, `name`}]}], `fetched_day`, `note` | `program` |
 | `lyfta_import` | one record: `done`, `next_page`, `workouts`, `done_at` | `lyfta-import` |
 | `weight` | `kg`, `input` (form, mail). **Shared** (the nutritionist reads it). | one per day |
-| `sleep` | `bed_at`, `wake_at`, `minutes`, `deep`, `light`, `rem`, `awake`, `input`. Belongs to the day I woke up. | one per day |
+| `sleep` | `bed_at`, `wake_at`, `minutes` (bed to wake), `deep`, `light`, `rem`, `awake` (null when not given), `input` (form, mail, bridge). Belongs to the day I woke up. | one per day |
 | `week_plan` | my answer for a week: `week`, `kind` (tomorrow, settle, skip, other), `sessions`, `day`, `note`, `from` (answer, mail) | `plan:<mail id>` |
 | `setting_change` | settings changed from one mail, for "undo": `ids`, `labels`, `reply`, `mail`, `undone` | `changes:<mail id>` |
 
@@ -132,8 +139,8 @@ average sleep with bed and wake spread, recent sessions with what was left out.
 - **Undecided, do not build:** whether the coach plans workouts itself, and
   whether it writes them into Lyfta. Read-only until decided. The core's
   `services` only allows GET, so writing would need a core change too.
-- Sleep comes from the form until phase 4's phone bridge posts to
-  `/ingest/health`; the coach will own those records.
+- Sleep comes from the phone bridge (phase 4, 11 Oct 2026); the form and mail
+  still work for nights it misses.
 
 ## How to test
 

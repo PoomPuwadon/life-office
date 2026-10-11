@@ -3,7 +3,7 @@
 // units (the nutritionist reads it through the core).
 
 import type { BaseCtx, InputCtx, RecordRow } from '@life/core';
-import { addDays, atClock, bkkClock, hm, loggedAt } from './time';
+import { addDays, atClock, bkkClock, bkkDay, hm, loggedAt } from './time';
 
 export interface WeightData { kg: number; input: string }
 export interface SleepData {
@@ -42,9 +42,19 @@ export function sleepTimes(day: string, bed: string, wake: string): { bed_at: nu
 export async function saveSleep(ctx: InputCtx, s: SleepInput, input: string): Promise<string> {
   if (s.day > ctx.today()) throw new Error('The date is in the future.');
   const t = sleepTimes(s.day, s.bed, s.wake);
+  return upsertDay(ctx.records, 'sleep', s.day, sleepData(t, s, input) as unknown as Record<string, unknown>, t.wake_at, input);
+}
+
+type Stages = Pick<SleepInput, 'deep' | 'light' | 'rem' | 'awake'>;
+
+export function sleepData(t: { bed_at: number; wake_at: number; minutes: number }, s: Stages, input: string): SleepData {
   const opt = (v: number | null | undefined) => (v == null || !Number.isFinite(v) || v < 0 ? null : Math.round(v));
-  const data: SleepData = { ...t, deep: opt(s.deep), light: opt(s.light), rem: opt(s.rem), awake: opt(s.awake), input };
-  return upsertDay(ctx.records, 'sleep', s.day, data as unknown as Record<string, unknown>, t.wake_at, input);
+  return { ...t, deep: opt(s.deep), light: opt(s.light), rem: opt(s.rem), awake: opt(s.awake), input };
+}
+
+/** A night with exact times (from the phone bridge). Saved under the Bangkok day it ended. */
+export async function saveSleepAt(ctx: InputCtx, data: SleepData): Promise<string> {
+  return upsertDay(ctx.records, 'sleep', bkkDay(data.wake_at), data as unknown as Record<string, unknown>, data.wake_at, data.input);
 }
 
 export const sleepOf = (r: RecordRow): SleepData => r.data as unknown as SleepData;

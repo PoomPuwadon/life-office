@@ -72,7 +72,7 @@ export const board: BoardDef = async ctx => {
   const sl = sleepStats((await ctx.records.list({ type: 'sleep', from: addDays(today, -6), to: today, limit: 20 })).map(sleepOf), target);
   w.push(sl
     ? { kind: 'number', title: 'Average sleep, last 7 days', value: hm(sl.avg), sub: `${sl.nights} night${sl.nights === 1 ? '' : 's'}${target != null ? `, ${sl.short} under ${target} h` : ''}; bed ${sl.bed} ± ${sl.bedSpread} min, up ${sl.wake} ± ${sl.wakeSpread} min` }
-    : { kind: 'number', title: 'Average sleep, last 7 days', value: '–', sub: 'No sleep logged. Use the sleep form until the phone bridge (phase 4).' });
+    : { kind: 'number', title: 'Average sleep, last 7 days', value: '–', sub: 'No sleep logged. It comes from the phone bridge, or use the sleep form.' });
 
   // Recent sessions.
   const program = programOf((await ctx.records.list({ type: 'program', limit: 1 }))[0]);

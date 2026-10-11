@@ -125,14 +125,14 @@ me.
   setting, schedule day from a setting. My Lyfta history (47 workouts) was
   imported on 11 Oct. Still open: both weekly reviews run on Monday 12 Oct
   (06:00 and 06:15), once I have chosen the two agents' models.
-- Current phase: **4 (phone bridge for sleep), not started.** First step:
-  check that Mi Fitness writes sleep (with stages) into Health Connect, then
-  propose the simplest bridge (spec §12 "Sleep") before building one. Until
-  then sleep is the fitness coach's manual form.
+- Current phase: **4 (phone bridge for sleep), built, not yet live.** Bridge
+  = HC Webhook app posting to `/ingest/health` (`bridge/CLAUDE.md`). Core
+  change: an ingest body without `items` is one item. Still open: deploy, set
+  up the phone, and see a real night arrive (with or without stages).
 - Deployed 11 Oct 2026: `life-office.poom-t07.workers.dev` (Access) and
   `life-office-machine.poom-t07.workers.dev`. Deploy with `npm run deploy`.
   Waits use the Engine Durable Object's alarms (`core/src/engine-do.ts`);
-  trips ~1 s late, trim the engine's reads in phase 6. 95 tests pass.
+  trips ~1 s late, trim the engine's reads in phase 6. 100 tests pass.
 - Gotchas: run `wrangler d1 create` / `queues create` from a scratch folder
   (wrangler offers to rewrite `wrangler.jsonc`); secrets are set by me in my
   own terminal; models go on an agent's **Anthropic API** row (the "your PC"

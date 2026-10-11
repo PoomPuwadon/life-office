@@ -7,7 +7,8 @@ parent: health
 mail_agent: coach
 # The nutritionist reads weight through the core.
 shares: [weight]
-inputs: []
+# Sleep from the phone bridge (HC Webhook), POST /ingest/health.
+inputs: [health]
 # Lyfta, read only (the core allows GET only). Limits a little under Lyfta's own
 # 60 a minute and 5,000 a day.
 services:
