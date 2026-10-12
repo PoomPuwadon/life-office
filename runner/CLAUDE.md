@@ -1,4 +1,4 @@
-# Local runner (phase 5)
+# Local runner (phase 5, done 13 Oct 2026)
 
 A small Node program on my PC (`runner.ts`, Node 24 runs it directly, no npm
 packages). It runs model calls for agents whose provider list starts with
@@ -73,8 +73,9 @@ login (not an API key).
    "Stop the task if it runs longer than".
 7. OK. Right-click the task, **Run**, and check the admin panel says Online.
 
-To stop it: right-click the task, **End**. Logs show only when you start it
-by hand with `npm run runner`.
+Set up on my PC on 13 Oct 2026. To stop it: right-click the task, **End**
+(stopping `npm run runner` from another program can leave the node process
+running). Logs show only when you start it by hand with `npm run runner`.
 
 ## Decided
 
