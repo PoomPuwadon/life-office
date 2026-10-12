@@ -23,9 +23,13 @@ phone must read it and upload it.
   (`departments/fitness/handlers/health.ts`, `lib/bridge.ts`) reads the
   `sleep` list; other lists are ignored. Each sync re-sends recent nights:
   an unchanged night counts as a duplicate, a changed one replaces it.
-- Mi Fitness was not yet checked for stages on 11 Oct (no night recorded
-  since access was turned on). Nights without stages are saved with the stage
-  fields empty.
+- Checked 13 Oct 2026: HC Webhook posts hourly on its own; 12 Oct's night
+  arrived at 13:00 with correct times (HC Webhook sends UTC with `Z`) but
+  **no stages**, so the stage fields stay empty. Re-sends count as
+  duplicates. If later nights also lack stages, Mi Fitness is writing the
+  session only; nothing on our side to change.
+- On 11 Oct, a sample night (10 Oct, round numbers, with stages) arrived
+  during setup and was deleted by me on 13 Oct.
 - Idea for later, not planned: Cronometer meals through the same post (see
   `departments/nutrition/CLAUDE.md`).
 
