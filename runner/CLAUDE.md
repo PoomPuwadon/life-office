@@ -64,8 +64,9 @@ login (not an API key).
    on" (it needs your Claude login). Tick **Hidden**.
 3. **Triggers:** New…, Begin the task **At log on**, your user. OK.
 4. **Actions:** New…, Start a program.
-   - Program: `C:\Program Files\nodejs\node.exe`
-   - Arguments: `runner\runner.ts`
+   - Program: `C:\Windows\System32\conhost.exe`
+   - Arguments: `--headless "C:\Program Files\nodejs\node.exe" runner\runner.ts`
+     (`conhost --headless` runs it with no window; "Hidden" alone still shows one)
    - Start in: the project folder (`…\GITHUB PROJECTS\Life Office`)
 5. **Conditions:** untick "Start the task only if the computer is on AC
    power".
