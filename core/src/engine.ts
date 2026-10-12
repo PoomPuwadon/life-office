@@ -10,9 +10,10 @@ import { planJob, reevaluate, raiseSpendNotice, type JobDb } from './jobs/create
 import { createMail, mailUnit, markHandledIn, type MailDb } from './mail';
 import { heldPush, openProblemIn, pushOrHold, raiseNotice, resolveProblemsIn, routinePush } from './notify';
 import { CHIEF_TRAY, HQ, MY_TRAY } from './registry';
-import { numberSetting } from './settings';
+import { z } from 'zod';
+import { getSetting, numberSetting, putSetting } from './settings';
 import { iso } from './time';
-import { parseJson } from './util';
+import { parseJson, UserError } from './util';
 import type { EngineBody } from './env';
 import { demoStep } from './demo';
 import { ensureSynced } from './sync';
@@ -34,8 +35,15 @@ export function tripView(t: TripDb) {
   };
 }
 
-export async function handleEngine(ctx: Ctx, body: EngineBody): Promise<void> {
-  await ensureSynced(ctx);
+/**
+ * `synced`: the caller already checked the registry recently (the Engine
+ * Durable Object does it at most once a minute; a deploy restarts it, and
+ * every web request checks too).
+ */
+export async function handleEngine(ctx: Ctx, body: EngineBody, opts: { synced?: boolean } = {}): Promise<void> {
+  // A fresh object per message, so settings read once here are never reused by a later message.
+  ctx = { ...ctx };
+  if (!opts.synced) await ensureSynced(ctx);
   switch (body.t) {
     case 'dispatch': return dispatch(ctx);
     case 'arrive': return arrive(ctx, body.trip);
@@ -66,11 +74,21 @@ function addTrip(tx: Tx, kind: 'agent' | 'carrier', subject: string, from: strin
   return t;
 }
 
+/** Travel times, read at most once per engine message. */
+const travel = new WeakMap<Ctx, Map<string, Promise<number>>>();
+function travelSetting(ctx: Ctx, key: string): Promise<number> {
+  let m = travel.get(ctx);
+  if (!m) travel.set(ctx, m = new Map());
+  let v = m.get(key);
+  if (!v) m.set(key, v = numberSetting(ctx, key));
+  return v;
+}
+
 /** A leg with both ends in the same place (e.g. inside HQ) is the short leg. */
 async function legMs(ctx: Ctx, from: string, to: string): Promise<number> {
-  return (await numberSetting(ctx, from === to ? 'travel.hq_leg_seconds' : 'travel.leg_seconds')) * 1000;
+  return (await travelSetting(ctx, from === to ? 'travel.hq_leg_seconds' : 'travel.leg_seconds')) * 1000;
 }
-const walkMs = async (ctx: Ctx): Promise<number> => (await numberSetting(ctx, 'travel.walk_seconds')) * 1000;
+const walkMs = async (ctx: Ctx): Promise<number> => (await travelSetting(ctx, 'travel.walk_seconds')) * 1000;
 
 async function arrive(ctx: Ctx, tripId: string): Promise<void> {
   const trip = await first<TripDb>(ctx, 'SELECT * FROM trips WHERE id = ?', tripId);
@@ -238,7 +256,36 @@ async function chooseRest(ctx: Ctx, a: AgentDb): Promise<string> {
   return best[Math.floor(Math.random() * best.length)];
 }
 
+/** The agent's "Rests when idle" setting; its file gives the default (the chief's is off). */
+export async function restsWhenIdle(ctx: Ctx, agentId: string): Promise<boolean> {
+  const v = await getSetting<boolean>(ctx, `agent:${agentId}`, 'rests_when_idle');
+  return typeof v === 'boolean' ? v : ctx.reg.agent(agentId)?.agent.rests ?? true;
+}
+
+/** Change it (a new setting row and `setting.changed`); the caller then wakes the agent so it moves. */
+export async function putRestsWhenIdle(ctx: Ctx, agentId: string, value: unknown): Promise<void> {
+  const found = ctx.reg.agent(agentId);
+  if (!found) throw new UserError('There is no such agent.', 404);
+  await putSetting(ctx, { scope: `agent:${agentId}`, key: 'rests_when_idle', value }, z.boolean(), `${found.agent.name}: rests when idle`);
+}
+
+/**
+ * Nothing to do: off to a rest place. An agent whose "Rests when idle" is off
+ * rests at its desk instead (walking back to it if it is elsewhere).
+ */
 async function goRestIn(tx: Tx, ctx: Ctx, a: AgentDb, from: string): Promise<void> {
+  if (!(await restsWhenIdle(ctx, a.id))) {
+    const home = ctx.reg.homeOf(a.id);
+    if (from === home) {
+      tx.run("UPDATE agents SET state = 'resting', place_id = ?, trip_id = NULL, current_job_id = NULL WHERE id = ?", home, a.id);
+      if (a.state !== 'resting' || a.place_id !== home || a.trip_id) tx.event('agent.moved', { agent: a.id, state: 'resting', place: home }, { unit: a.unit_id, agent: a.id });
+      return;
+    }
+    const t = addTrip(tx, 'agent', a.id, from, home, await walkMs(ctx), 'to_home');
+    tx.run("UPDATE agents SET state = 'resting', place_id = NULL, trip_id = ?, current_job_id = NULL WHERE id = ?", t.id, a.id);
+    tx.event('agent.moved', { agent: a.id, state: 'resting', trip: tripView(t) }, { unit: a.unit_id, agent: a.id });
+    return;
+  }
   const rest = await chooseRest(ctx, a);
   const t = addTrip(tx, 'agent', a.id, from, rest, await walkMs(ctx), 'to_rest');
   tx.run("UPDATE agents SET state = 'resting', place_id = NULL, trip_id = ?, last_rest_place = ?, current_job_id = NULL WHERE id = ?", t.id, rest, a.id);
@@ -257,12 +304,23 @@ export async function wake(ctx: Ctx, agentId: string): Promise<void> {
   const atHome = !a.trip_id && a.place_id === home;
   const tx = new Tx(ctx);
   if (!job) {
-    if (atHome) { await goRestIn(tx, ctx, a, home); await tx.commit(); }
+    // At its desk: rest (or stay, if it rests there). Resting elsewhere with "Rests when idle" now off: walk back.
+    if (atHome || (!a.trip_id && a.state === 'resting' && !(await restsWhenIdle(ctx, a.id)))) { await goRestIn(tx, ctx, a, a.place_id ?? home); await tx.commit(); }
     return;
   }
   if (atHome) { startJobIn(tx, ctx, a, job); await tx.commit(); return; }
   if (a.state !== 'resting') return; // Already walking home; the job starts on arrival.
   const walk = await walkMs(ctx);
+  if (a.trip_id) {
+    // Already walking back to its desk to rest there: no call needed; the job starts on arrival.
+    const cur = await first<TripDb>(ctx, 'SELECT * FROM trips WHERE id = ?', a.trip_id);
+    if (cur?.status === 'active' && cur.to_place === home) {
+      tx.run("UPDATE agents SET state = 'working' WHERE id = ?", a.id);
+      tx.event('agent.moved', { agent: a.id, state: 'working', trip: tripView(cur) }, { unit: a.unit_id, agent: a.id });
+      await tx.commit();
+      return;
+    }
+  }
   if (!a.trip_id) {
     tx.event('agent.called', { agent: a.id, place: a.place_id, job: job.id, label: job.label }, { unit: a.unit_id, agent: a.id });
     const t = addTrip(tx, 'agent', a.id, a.place_id ?? home, home, walk, 'to_home');
@@ -296,6 +354,9 @@ async function agentArrive(ctx: Ctx, trip: TripDb): Promise<void> {
     const job = a.active ? await nextReadyJob(ctx, a.id) : null;
     if (job) startJobIn(tx, ctx, a, job);
     else await goRestIn(tx, ctx, a, trip.to_place);
+  } else if (trip.purpose === 'to_rest' && a.state === 'resting' && !(await restsWhenIdle(ctx, a.id))) {
+    // "Rests when idle" was turned off on the way: back to the desk.
+    await goRestIn(tx, ctx, { ...a, place_id: trip.to_place, trip_id: null }, trip.to_place);
   }
   await tx.commit();
 }

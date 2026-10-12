@@ -38,6 +38,8 @@ export interface AgentDef {
   providers: string[];
   needs: Capability[];
   tools: string[];
+  /** Default for the agent's "Rests when idle" setting (`rests_when_idle` in its file; true unless set false). */
+  rests: boolean;
   prompt: string;
   file: string;
 }

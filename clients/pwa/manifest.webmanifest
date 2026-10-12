@@ -2,7 +2,7 @@
   "name": "Life Office",
   "short_name": "Life Office",
   "description": "My office of agents.",
-  "start_url": "/",
+  "start_url": "/office/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#0C0E11",
@@ -13,6 +13,7 @@
     { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
+    { "name": "Plain view", "url": "/" },
     { "name": "Admin panel", "url": "/admin/" }
   ]
 }

@@ -32,6 +32,10 @@ The brief settings are core settings (`brief.time`,
 `brief.request_lead_minutes`, `brief.line_lead_minutes`). The admin panel
 shows them on HQ's page. HQ has no settings of its own.
 
+The chief's "Rests when idle" is off by default (`rests_when_idle: false` in
+`agents/chief.md`): it waits at its desk in its corner office and starts
+routing at once. Changeable per agent in the admin panel (Agents).
+
 ## Mail it sends
 
 `daily_brief` (normal, routine push), `routing_question` (normal), everything

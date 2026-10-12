@@ -11,6 +11,7 @@ import { fileRow, getMemory, listRecords, putFile, readMemory, removeRecord, upd
 import { all, first, Tx } from '../db';
 import { demoReset, demoSeen, demoStart } from '../demo';
 import type { Env } from '../env';
+import { putRestsWhenIdle } from '../engine';
 import { getMail, threadMail, trayExists } from '../mail';
 import { answerMail, sendFromMe } from '../mail-actions';
 import { resolveProblemsIn, sendPush } from '../notify';
@@ -95,6 +96,14 @@ export function apiRouter(source: Source): Hono<{ Bindings: Env; Variables: Vars
   app.get('/agents/:id', async c => {
     const v = await agentView(c.var.ctx, c.req.param('id'));
     return v ? c.json(v) : c.json({ error: 'There is no such agent.' }, 404);
+  });
+  // "Rests when idle": off keeps the agent at its desk between jobs (the chief's default).
+  app.put('/agents/:id/rest', async c => {
+    const ctx = c.var.ctx;
+    const id = c.req.param('id');
+    await putRestsWhenIdle(ctx, id, (await body(c)).rests_when_idle);
+    await kick(ctx, { t: 'wake', agent: id });
+    return c.json(await agentView(ctx, id));
   });
   app.put('/agents/:id/providers', async c => {
     const ctx = c.var.ctx;

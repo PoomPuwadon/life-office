@@ -7,7 +7,7 @@ Contents: 1 shape of the system, 2 what I checked already, 3 folder layout,
 4 database schema, 5 API, 6 the department contract, 7 how the moving parts
 work, 8 dependencies, 9 expected monthly cost, 10 phases, 11 your answers,
 12 how I read some unclear points, 13 the admin panel, 14 changes to the
-spec, 15 phase 2 (Finance).
+spec, 15 phase 2 (Finance), 16 phase 3, 17 phase 5, 18 phase 6.
 
 ---
 
@@ -1014,5 +1014,151 @@ for now; start-at-login is a Task Scheduler task you set up
 (`runner/CLAUDE.md`); real small runs are fine for the live check.
 
 **Done when** a `can_wait` job runs on the PC, and the same kind of job falls
-back to the API when the PC is off. Checked locally on 11 Oct 2026 with a real
-Claude Code run (the chief's routing, on Haiku); the live check is yours.
+back to the API when the PC is off. **Passed:** on 11 Oct 2026 a nutrition
+review ran on the PC (Sonnet); on 12 Oct, with the runner stopped and
+`jobs.deadline_hours` set to 1 for the check, both reviews waited and ran on
+the API at 07:00 and 07:15 (Haiku). The wait was set back to 12 h on 13 Oct.
+
+## 18. Phase 6 (3D office theme)
+
+Approved 11 Oct 2026. Spec §16, §17, §19 phase 6.
+
+**Layout:** `themes/office3d/`: `manifest.json`, `main.ts` (wiring only),
+`data/` (the only part that calls the API; reuses `clients/shared/api.ts`),
+`layout/` (pure: manifest + units/places → floors, rooms, spots; trip → path
+and position at time t), `scene/` (three.js only; gets snapshots and events,
+sends intents), `panels/` (DOM only), `audio.ts` (sounds made in code),
+`test/` (`node --test`). Scene and panels never import `data/`.
+
+**Served at** `/office/` (built by `scripts/build-clients.ts` into
+`public/office/`). The plain client stays at `/`. The installed app opens the
+office (your choice, 13 Oct), with links both ways between the two.
+
+**Manifest:** floors (top to bottom, grid), elevator, places (`floor`,
+`cells`, `props` from a code-built catalogue, `work` or `rest` animations),
+trays (`hq:me` at the console, `hq:chief` in the glass office), agent looks
+per unit, and `defaults` (room, rest, agent tinted with the unit's API
+colour, overflow floor "Annex"). Unknown units and rest places go to the
+overflow floor.
+
+**Core changes:** none for (a)–(c). Possibly DEMO memory entries and more
+scenario steps in `core/src/demo.ts` for (d)/(e), shown before writing. The
+engine read trim (`core/src/engine-do.ts`) is done in (f) only after Monday
+12 Oct's fallback check, and only after you confirm again.
+
+**Dependencies:** `three` (approved §8), `@types/three` (dev, approved
+11 Oct 2026). Controls and name tags come from `three/addons`.
+
+**Look (your decisions, 11 Oct 2026):** the sketch's style in new code:
+slight perspective, soft bright light, chunky props. HQ is one 20×14 m room
+(manifest `row_depth`) with a curved wall of five screens (my mail plus four
+boards sharing out every department), my console on a lit round platform, a
+hologram for the brief, dense server racks, a couch corner and the chief's
+warm corner office. The lift stays at the side. HQ then took the sketch's
+glass curtain walls and tiled floor, with the couch corner on the right. HQ
+first, then the office and Health floors together. (A split-level version,
+HQ as a deck over the office floor, was tried on 11 Oct and reverted.) HQ
+approved 12 Oct. Office floor (your answers, 12 Oct): 2×2 order kept, the hall
+and west lift kept; 22 m wide with 9 m rows; Finance 8 m, supply room 14 m,
+Education and Extracurricular 11 m; dark-capped walls, glass to the hall, a
+name sign per room; each room its own theme and very busy: Finance a trading
+desk plus vault, the supply room a high-tech data store (the brain: server
+aisles, core, memory archive, data walls), Education a study hall,
+Extracurricular a creative studio. Finance, the supply room and
+Extracurricular approved; Education redone as a grand library plus exam war
+room (deadline wall, buried study desk, reading table, Exams and Grades
+boards with no made-up numbers). Only its look: what Education does stays
+undecided. Education approved 12 Oct. Health (your answers, 12 Oct): same
+arrangement with 9 m rows; light walls with dark caps, glass to the hall; a
+modern bright gym (strength, cardio facing the mirrors, stretching), the
+coach's glass office filled; the lounge a café plus a games corner with a nap
+pod; the nutritionist a clinic-style office; rest spots add napping and
+chatting (behaviour in step c). The gym was then redone from your reference
+image: polished concrete, a turf centrepiece with markings and plyo boxes,
+weights, a boxing corner, cardio under TVs, a red lane stripe (the dome
+lights were then removed). Look pass approved 12 Oct.
+
+**Step (b), your choices (12 Oct), from a lineup of options:** agents in the
+"big-head mini" chibi style; Finance in a suit, tie and glasses; the fitness
+coach a personal trainer (headband, tank top, shorts, whistle, clipboard,
+stopwatch); carriers are tall delivery pods with a mail locker. Placed from
+live state with idle motion and name tags; walking is step (c).
+
+**Step (c), your choices (12 Oct):** one realistic lift: riders are served in
+the order they reach it, and riders going the same way share the car. Rest
+happens at real props (treadmill, bench, nap pod, café, arcade; chatting at
+free spots). A finished, failed or called agent spends the first ~1 s of its
+walk on a beat (a cheer, a slump, a hop under the announcement) and walks a
+little faster to fit. Robots drive their trips through halls and the lift
+now; mail handling stays in (e). From a lineup: status marker D (a light
+beacon: green working, blue resting, amber needs me, red error), all three
+announcement styles together (speaker rings with a "Calling <name>" banner,
+the room's screens flashing the name, a spotlight on the agent), and helper
+bot ii (a small caretaker cart with lilac lights). A call or a failure on
+another floor puts a dot on that floor's button.
+
+**Step (d), your choices (13 Oct), from a lineup:** sitting 2 (14 cm
+forward, legs hanging down); an agent opens as a floating card beside it
+(style C) with an expand button to the full right panel (style A); rooms open
+in the right panel after the camera dives in and dims the rest of the floor;
+memory i (the browser in the panel, memory cases glowing in the units'
+colours, the terminal pulsing); HQ screens α (my tray, every department's
+board widgets drawn small, the brief on the hologram); the sketch's fonts
+(Chakra Petch and IBM Plex Sans Thai) everywhere, screens included. Also
+fixed 13 Oct: agents no longer jump or snap (trips come from `agent.moved`
+events; late trips start when learned; a figure out of place walks there).
+No core change; DEMO memory entries of other kinds were offered and not taken.
+
+**Step (e), your choices (13 Oct), from a lineup:** mail rides inside the
+robot's locker (style B) with a lit count on the door and a blinking green
+light on top while it carries mail; moments are a rosette on the room's sign
+with a glow (style 3) plus confetti; sounds are the retro bleeps (set B).
+Writing mail: a Write form, then a robot collects it from my tray. The mail
+panel opens from the Mail card, HQ's mail screen or my console. The activity
+log is a ticker plus a panel; the mute button and volume sit with the view
+buttons. No core change.
+
+**Step (f), engine trim (13 Oct, after Monday's fallback check):** the Engine
+Durable Object handles an arrival 0.3 s before it is due (the most `arrive`
+already accepted, so mail can show as delivered up to 0.3 s before the trip's
+time and `late_ms` can be slightly negative), checks the registry at most once
+a minute (a deploy restarts it; web requests still check every time), and each
+engine message reads a travel time at most once. "Set the next alarm before
+waiting" was dropped: Cloudflare runs one `alarm()` at a time per object, so it
+would not help; messages still run one after another. The real gain is
+measured on the account after a deploy.
+
+**Agreed spec changes (12 Oct), theme only, core unchanged:**
+- Spec §16 "a trip is drawn to last exactly as long as its event says": a
+  rider who has to wait for the lift arrives late. Everything else still
+  fits the trip's time. If the core has started the job, the agent starts on
+  reaching the desk.
+- Spec §2 "idle carriers wait at HQ" (still true in the core) and §16 "every
+  visible action has a reason": idle carriers roam, one per floor where they
+  can (HQ first, then floors with the most trays). A carrier's next trip is
+  drawn from wherever it is, timed as the core says. A floor with no carrier
+  gets a helper cart, which never carries mail.
+
+- (13 Oct, your request) A call about delivered mail waits until the robot on
+  screen has put the mail in the agent's tray (at most 20 s), so the agent
+  then reaches its desk a little after the core's time, as with the lift.
+  Robots that set off late drive up to 1.6× faster to catch up.
+
+**Rests when idle (13 Oct, your request, core change):** a per-agent setting
+(scope `agent:<id>`, key `rests_when_idle`, like the model list; no schema
+change). Its default comes from the agent file (`rests_when_idle`, true unless
+false; the chief's is false). Off: the agent rests at its desk (state
+`resting`, place its home), starts new jobs there with no call, and walks back
+if it was resting elsewhere; on: it goes to a rest place as before.
+`PUT /api/agents/:id/rest {rests_when_idle}` changes it (`setting.changed`,
+then the engine wakes the agent so it moves); `GET /api/agents/:id` returns
+it; the admin panel's agent cards have the toggle. A deploy (registry sync)
+wakes agents whose file says they don't rest, so the chief walks home.
+
+**Steps:** (a) building, stations, top bar, minimap, camera; (b) characters,
+robots, idle motion, name tags; (c) event-driven work, markers, walks via the
+elevator, breaks and the announcement; (d) stepping inside, click-to-focus
+with the side panel, memory in the supply room, HQ screens; (e) robots
+carrying mail, writing mail, mail actions, activity log, streaks, sound;
+(f) reduce motion, phone performance, polish, engine trim, done check.
+Built and checked locally in demo mode; no deploy needed until the end.

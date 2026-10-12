@@ -3,7 +3,7 @@
 
 import type { Ctx } from './ctx';
 import { all, first, getState, placeholders } from './db';
-import { tripView, type AgentDb, type CarrierDb, type TripDb } from './engine';
+import { restsWhenIdle, tripView, type AgentDb, type CarrierDb, type TripDb } from './engine';
 import { SECRET_NAMES } from './env';
 import { serviceSecrets } from './services';
 import type { JobDb } from './jobs/create';
@@ -96,6 +96,7 @@ export async function agentView(ctx: Ctx, id: string) {
       id: a.id, unit: a.unit_id, name: a.name, kind: a.kind, state: a.state, attention: a.attention,
       location: trip ? { trip: tripView(trip) } : { place: a.place_id }, home: ctx.reg.homeOf(id),
       needs: def.agent.needs, tools: def.agent.tools, file: def.agent.file, prompt: def.agent.prompt,
+      rests_when_idle: await restsWhenIdle(ctx, id),
     },
     job: cur ? { ...jobOut(cur), steps: steps.map(s => ({ ...s, at: iso(s.at) })), tools: [...new Set(steps.map(s => s.tool).filter(Boolean))] } : null,
     queue: jobs.filter(j => ['ready', 'deferred', 'pending'].includes(j.status)).map(jobOut),

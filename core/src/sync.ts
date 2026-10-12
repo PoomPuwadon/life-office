@@ -1,7 +1,7 @@
 // Keeps the database's mirror of the unit folders up to date. Adding or
 // deleting a folder needs no other change: the next deploy syncs it here.
 
-import type { Ctx } from './ctx';
+import { kick, type Ctx } from './ctx';
 import { all, getState, setState, Tx } from './db';
 import { numberSetting } from './settings';
 
@@ -36,7 +36,8 @@ export async function syncRegistry(ctx: Ctx): Promise<void> {
   let i = agents.size;
   for (const { agent, unit } of reg.agents()) {
     if (!agents.has(agent.id)) {
-      const place = rests[i++ % rests.length].id;
+      // A new agent starts resting: at a rest place, or at its desk if its file says it does not rest when idle.
+      const place = agent.rests ? rests[i++ % rests.length].id : reg.homeOf(agent.id);
       tx.run(`INSERT INTO agents (id, unit_id, name, kind, state, place_id, last_rest_place, active) VALUES (?, ?, ?, ?, 'resting', ?, ?, 1)`,
         agent.id, unit.id, agent.name, agent.kind, place, place);
       tx.event('agent.added', { agent: agent.id, name: agent.name, place }, { unit: unit.id, agent: agent.id });
@@ -44,6 +45,8 @@ export async function syncRegistry(ctx: Ctx): Promise<void> {
       tx.run('UPDATE agents SET unit_id = ?, name = ?, kind = ?, active = 1 WHERE id = ?', unit.id, agent.name, agent.kind, agent.id);
     }
   }
+  // Agents that rest at their desk by default are asked to check where they are (one resting elsewhere walks back).
+  for (const { agent } of reg.agents()) if (!agent.rests && agents.has(agent.id)) tx.onCommit(() => kick(ctx, { t: 'wake', agent: agent.id }));
   for (const [id, active] of agents) {
     if (active && !reg.agent(id)) {
       tx.run('UPDATE agents SET active = 0 WHERE id = ?', id);

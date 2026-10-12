@@ -23,6 +23,16 @@ beforeAll(async () => {
 });
 
 describe('web API', () => {
+  it('sets whether an agent rests when idle (the chief does not, by default)', async () => {
+    expect((await api('/api/agents/hq.chief')).body.agent.rests_when_idle).toBe(false);
+    const on = await api('/api/agents/hq.chief/rest', { method: 'PUT', json: { rests_when_idle: true } });
+    expect(on.status).toBe(200);
+    expect(on.body.agent.rests_when_idle).toBe(true);
+    expect((await api('/api/agents/hq.chief/rest', { method: 'PUT', json: { rests_when_idle: 'yes' } })).status).toBe(400);
+    expect((await api('/api/agents/nobody/rest', { method: 'PUT', json: { rests_when_idle: true } })).status).toBe(404);
+    await api('/api/agents/hq.chief/rest', { method: 'PUT', json: { rests_when_idle: false } });
+  });
+
   it('serves the whole state, with every unit folder present', async () => {
     const { status, body } = await api('/api/state');
     expect(status).toBe(200);

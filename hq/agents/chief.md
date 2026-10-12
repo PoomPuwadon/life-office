@@ -5,6 +5,9 @@ kind: llm
 providers: [claude-local, anthropic-api]
 needs: [tools]
 tools: [read_memory]
+# Waits at its desk when idle instead of going to a rest place (the default;
+# changeable per agent in the admin panel).
+rests_when_idle: false
 ---
 You are the chief of staff in Life Office, a personal office of agents that
 look after parts of one person's life. Mail the person sends to "the office"

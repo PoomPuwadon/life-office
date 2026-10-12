@@ -139,7 +139,10 @@ async function pgAgents(): Promise<string> {
   const ms: any[] = models.models;
   const localOn = !!g.values['local.enabled']?.current?.value;
   const llm = state.agents.filter((a: any) => a.kind === 'llm');
-  const details = new Map<string, any>(await Promise.all(llm.map(async (a: any) => [a.id, await api.get(`/agents/${encodeURIComponent(a.id)}`)] as const)));
+  const details = new Map<string, any>(await Promise.all(state.agents.map(async (a: any) => [a.id, await api.get(`/agents/${encodeURIComponent(a.id)}`)] as const)));
+  // "Rests when idle": off keeps the agent at its desk between jobs.
+  const restRow = (a: any) => `<label class="sw rest-sw" for="rest-${domId(a.id)}"><input type="checkbox" id="rest-${domId(a.id)}" data-rest data-agent="${esc(a.id)}"${details.get(a.id).agent.rests_when_idle ? ' checked' : ''}><span>Rests when idle</span></label>
+      <span class="help">${details.get(a.id).agent.rests_when_idle ? 'Goes to the lounge or the gym between jobs, and is called back.' : 'Waits at its desk between jobs and starts at once.'}</span>`;
   // With the fake provider (demo, local development) no real key is needed.
   const keySet = (p: string) => status.fake || p === 'claude-local' || !!status.providers.find((x: any) => x.id === p)?.key_set;
   const missing = llm.filter((a: any) => !details.get(a.id).providers.some((p: any) => p.available));
@@ -153,7 +156,7 @@ async function pgAgents(): Promise<string> {
     const where = a.location.trip ? `Walking to ${placeLabel(a.location.trip.to)}` : `${a.state === 'working' ? 'At' : 'Resting at'} ${placeLabel(a.location.place)}`;
     const head = `<header class="ag-h"><span class="chip ${s[0]}"><span class="d"></span>${s[1]}</span><h3>${esc(a.name)}</h3><span class="ut" style="${unitColor(u)}">${esc(u?.name ?? a.unit)}</span></header>`;
     const id = `ag-${domId(a.id)}`;
-    if (a.kind !== 'llm') return `<article class="agent" id="${id}">${head}<p class="meta">${esc(where)} · Script, no model calls</p></article>`;
+    if (a.kind !== 'llm') return `<article class="agent" id="${id}">${head}<p class="meta">${esc(where)} · Script, no model calls</p><p class="meta">${restRow(a)}</p></article>`;
     const d = details.get(a.id);
     const saved: Entry[] = d.providers.map((p: any) => ({ provider: p.provider, model: p.model }));
     const draft = st.drafts.get(a.id) ?? saved.map(e => ({ ...e }));
@@ -179,6 +182,7 @@ async function pgAgents(): Promise<string> {
     const err = st.agentErr.get(a.id);
     return `<article class="agent" id="${id}">${head}
       <p class="meta">${esc(where)}${a.needs?.length ? ` · Needs ${a.needs.map((n: string) => `<span class="chip">${n === 'images' ? 'Images' : 'Tools'}</span>`).join(' ')}` : ''} · Role in <span class="mono">${esc(d.agent.file)}</span></p>
+      <p class="meta">${restRow(a)}</p>
       <h4 class="h2">Tries these in order</h4>
       <ol class="prov">${rows || '<li class="muted">No providers. Add one below.</li>'}</ol>
       ${avail.length ? `<label class="fld" style="max-width:300px">Add a provider<select data-addprov data-agent="${esc(a.id)}"><option value="">Choose…</option>${avail.map(p => `<option value="${p}">${esc(PROVIDER_NAMES[p])}</option>`).join('')}</select></label>` : ''}
@@ -538,6 +542,14 @@ async function saveAgent(id: string): Promise<void> {
   await render();
 }
 
+async function saveRest(id: string, on: boolean): Promise<void> {
+  try {
+    const v = await api.put(`/agents/${encodeURIComponent(id)}/rest`, { rests_when_idle: on });
+    toast(on ? `Saved. ${v.agent.name} rests between jobs.` : `Saved. ${v.agent.name} waits at its desk between jobs.`);
+  } catch (e) { st.agentErr.set(id, e instanceof Error ? e.message : String(e)); }
+  await render();
+}
+
 async function bulk(): Promise<void> {
   const [provider, model] = ($<HTMLSelectElement>('#bulk')!).value.split('|');
   const state = await api.get('/state');
@@ -667,6 +679,8 @@ document.addEventListener('change', ev => {
   } else if (t instanceof HTMLSelectElement && t.dataset.addprov !== undefined && t.dataset.agent && t.value) {
     st.drafts.get(t.dataset.agent)?.push({ provider: t.value, model: null });
     void render();
+  } else if (t instanceof HTMLInputElement && t.dataset.rest !== undefined && t.dataset.agent) {
+    void saveRest(t.dataset.agent, t.checked);
   } else if (t.id === 'mf-p') {
     $('#mf-prices')!.hidden = (t as HTMLSelectElement).value === 'claude-local';
   }

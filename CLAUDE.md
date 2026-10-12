@@ -26,9 +26,11 @@ me.
   Mail waits in the sender's tray, and is in the destination tray only when
   the carrier arrives.
 - **Agents are working or resting,** nothing else. An agent with nothing to do
-  goes to a rest place (the lounge or the gym) at once. Whenever a job is
-  created for it (delivered mail, a schedule, a new input), it is called over
-  the announcement system, walks back, and starts only on arrival.
+  goes to a rest place (the lounge or the gym) at once, unless its "Rests when
+  idle" setting is off (the chief's is, by default); then it rests at its desk
+  and starts new jobs there. Whenever a job is created for an agent away from
+  its desk (delivered mail, a schedule, a new input), it is called over the
+  announcement system, walks back, and starts only on arrival.
 - **Waits use queue delays or alarms,** never a sleeping request.
 - **Models are per agent.** Never hardcode a provider or model in the core.
   Claude agents default to my PC first, then the API.
@@ -94,6 +96,8 @@ me.
 - `scripts/gen-registry.ts` builds `generated/` (registry, migrations).
 - `clients/` plain client, admin panel, PWA (in progress). `docs/` spec, plan,
   sketch and admin mockup (design references only).
+- `themes/office3d/` the 3D office at `/office/` (`manifest.json`, `data/`,
+  `layout/`, `scene/`, `panels/`; its own `CLAUDE.md`).
 - Two Workers from one codebase: `wrangler.jsonc` (web, behind Access) and
   `wrangler.machine.jsonc` (machine tokens).
 
@@ -126,22 +130,44 @@ me.
   setting, schedule day from a setting. My Lyfta history (47 workouts) was
   imported on 11 Oct. Still open: both weekly reviews run on Monday 12 Oct
   (06:00 and 06:15), once I have chosen the two agents' models.
-- Current phase: **4 (phone bridge for sleep), deployed 11 Oct 2026.** Bridge
-  = HC Webhook app posting to `/ingest/health` (`bridge/CLAUDE.md`). Core
-  change: an ingest body without `items` is one item. Phone set up. Still open:
-  see a real night arrive on its own (and whether it has stages).
-- Phase 5 (local runner and MCP endpoint) **deployed 11 Oct 2026, waiting
-  for my check.** Design: `docs/PLAN.md` §17 and `runner/CLAUDE.md`. Core
-  change: `local_calls` (a job's model call parked for the PC, then
-  replayed). Part 1 passed 11 Oct: a test nutrition review (`can_wait`) ran on
-  my PC (Sonnet, $0); its memory entry was then removed so Monday's can save.
-  Part 2 set up: runner stopped and `jobs.deadline_hours` = 1, so Monday's
-  06:00/06:15 reviews should fall back to the API at about 07:00/07:15. Then:
-  set `jobs.deadline_hours` back to 12, start the runner, set up Task Scheduler.
+- Phase 4 (phone bridge for sleep) **approved 13 Oct 2026.** Bridge = HC Webhook app posting hourly to `/ingest/health`
+  (`bridge/CLAUDE.md`). Core change: an ingest body without `items` is one
+  item. 12 Oct's night arrived on its own, times correct, but without stages.
+- Phase 5 (local runner and MCP endpoint) **done 13 Oct 2026.** Design:
+  `docs/PLAN.md` §17 and `runner/CLAUDE.md`. Core change: `local_calls` (a
+  job's model call parked for the PC, then replayed). Checked: a `can_wait`
+  review ran on my PC (11 Oct, Sonnet, $0); Monday's two reviews waited for
+  the PC while it was off and ran on the API at their deadlines (12 Oct).
+  The runner starts at login (Task Scheduler task "Life Office runner").
+- Phase 6 (3D office theme) **started 11 Oct 2026.** Plan: `docs/PLAN.md` §18
+  and `themes/office3d/CLAUDE.md`. Built locally against demo mode, not
+  deployed (no deploy before Monday 12 Oct's fallback check). Step (a)
+  (building, stations, top bar, minimap, camera) built. Then I asked for the
+  sketch's look: HQ restyled (perspective camera, 20×14 m HQ, glass curtain
+  walls), approved 12 Oct. Office floor rebuilt 12 Oct (themed rooms, the
+  supply room as the brain) approved, Education redone and approved. Health
+  rebuilt and approved 12 Oct. Step (b) built 12 Oct (big-head chibi agents,
+  tall delivery-pod robots, placed from live state, idle motion, name tags).
+  Step (c) built 12 Oct (walks and lift rides timed to trips, desk work, rest
+  at props, beacon markers, the announcement, roaming robots and helper
+  carts), approved 12 Oct. Two agreed spec changes: plan §18. Step (d) built
+  13 Oct (click-to-focus card and panel, stepping inside, memory browser, real
+  HQ screens, the sketch's fonts, first-person screen view), approved 13 Oct.
+  Step (e) built 13 Oct (mail in robot lockers, writing and answering mail,
+  activity ticker and log, streak moments, retro sounds), approved 13 Oct.
+  A split-level try was reverted on 11 Oct.
+  Step (f) built and approved 13 Oct (phase 6 done; polish findings left for
+  later): engine trim (arrivals 0.3 s
+  early, registry checked once a minute), reduced motion and quality settings,
+  the installed app opens `/office/`, phone top bar, calls wait for the robot's
+  delivery on screen; core change "Rests when idle" per agent (the chief stays
+  at its desk; plan §18). Done check passed locally (live mode matches the plain
+  client; a throwaway unit appeared on the Annex and was removed). Not
+  deployed yet.
 - Deployed 11 Oct 2026: `life-office.poom-t07.workers.dev` (Access) and
   `life-office-machine.poom-t07.workers.dev`. Deploy with `npm run deploy`.
   Waits use the Engine Durable Object's alarms (`core/src/engine-do.ts`);
-  trips ~1 s late, trim the engine's reads in phase 6. 100 tests pass.
+  trips ~1 s late (trim built 13 Oct, not yet deployed). 163 tests pass.
 - Gotchas: run `wrangler d1 create` / `queues create` from a scratch folder
   (wrangler offers to rewrite `wrangler.jsonc`); secrets are set by me in my
   own terminal; models go on an agent's **Anthropic API** row, or its

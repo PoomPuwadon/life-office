@@ -1,6 +1,7 @@
 // Builds the static clients into public/: the plain client at /, the admin
-// panel at /admin/, the service worker and manifest, and the app icons, which
-// are drawn here in code (no image files in the repo).
+// panel at /admin/, the 3D office theme at /office/, the service worker and
+// manifest, and the app icons, which are drawn here in code (no image files
+// in the repo).
 //
 // Run with: node scripts/build-clients.ts
 
@@ -12,13 +13,14 @@ import { build } from 'esbuild';
 const ROOT = resolve(import.meta.dirname, '..');
 const OUT = join(ROOT, 'public');
 const C = (p: string) => join(ROOT, 'clients', p);
+const T = (p: string) => join(ROOT, 'themes', p);
 
 // Empty the folder rather than delete it: a running dev server keeps it open.
 if (existsSync(OUT)) for (const e of readdirSync(OUT)) rmSync(join(OUT, e), { recursive: true, force: true });
-for (const d of ['', 'admin', 'icons']) mkdirSync(join(OUT, d), { recursive: true });
+for (const d of ['', 'admin', 'office', 'icons']) mkdirSync(join(OUT, d), { recursive: true });
 
 await build({
-  entryPoints: { plain: C('plain/main.ts'), 'admin/admin': C('admin/main.ts') },
+  entryPoints: { plain: C('plain/main.ts'), 'admin/admin': C('admin/main.ts'), 'office/office': T('office3d/main.ts') },
   outdir: OUT,
   bundle: true,
   format: 'esm',
@@ -31,6 +33,8 @@ await build({
 copyFileSync(C('plain/index.html'), join(OUT, 'index.html'));
 copyFileSync(C('admin/index.html'), join(OUT, 'admin/index.html'));
 copyFileSync(C('admin/admin.css'), join(OUT, 'admin/admin.css'));
+copyFileSync(T('office3d/index.html'), join(OUT, 'office/index.html'));
+copyFileSync(T('office3d/office.css'), join(OUT, 'office/office.css'));
 copyFileSync(C('pwa/sw.js'), join(OUT, 'sw.js'));
 copyFileSync(C('pwa/manifest.webmanifest'), join(OUT, 'manifest.webmanifest'));
 writeFileSync(join(OUT, '_headers'), [

@@ -160,7 +160,11 @@ and its location is a trip.
   with one line and no code change.
 - **Going on break:** as soon as an agent has nothing to do, it picks a rest
   place and goes there. Vary the choice so agents do not all pick the same
-  one. Emit `agent.moved`.
+  one. Emit `agent.moved`. (Changed 13 Oct 2026, plan §18:) an agent whose
+  "Rests when idle" setting is off rests at its desk instead, and a job
+  created for it there starts at once, with no announcement. The default
+  comes from its agent file (`rests_when_idle`, true unless set false; the
+  chief's is false); the admin panel changes it per agent.
 - **The announcement:** whenever a job is created for a resting agent, the
   core alerts it over the announcement system in the rest place it is in.
   That covers mail delivered to its unit's incoming pile, a scheduled job

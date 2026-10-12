@@ -114,9 +114,10 @@ function readUnit(dir: string, isHq: boolean): UnitOut | null {
       if (kind === 'script' && providers.length) fail(where, 'a script agent has no providers');
       const needs = asList(head.needs);
       for (const n of needs) if (!CAPABILITIES.includes(n)) fail(where, `unknown need "${n}" (known: ${CAPABILITIES.join(', ')})`);
+      if (head.rests_when_idle != null && typeof head.rests_when_idle !== 'boolean') fail(where, 'rests_when_idle must be true or false');
       agents.push({
         id: `${id}.${key}`, key, name: String(head.name ?? key), kind, providers, needs,
-        tools: asList(head.tools), prompt: body, file: posix(relative(ROOT, join(agentsDir, f))),
+        tools: asList(head.tools), rests: head.rests_when_idle !== false, prompt: body, file: posix(relative(ROOT, join(agentsDir, f))),
       });
     }
   }

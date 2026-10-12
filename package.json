@@ -13,9 +13,9 @@
     "migrate:remote": "npm run gen && node scripts/migrate.ts --remote",
     "dev": "npm run build && npm run migrate:local && wrangler dev -c wrangler.jsonc --port 8787",
     "dev:machine": "wrangler dev -c wrangler.machine.jsonc --port 8788",
-    "test": "npm run gen && vitest run && node --test runner/test/stream.test.ts",
+    "test": "npm run gen && vitest run && node --test runner/test/stream.test.ts \"themes/office3d/test/*.test.ts\"",
     "runner": "node runner/runner.ts",
-    "typecheck": "npm run gen && npm run types && tsc --noEmit -p tsconfig.json && tsc --noEmit -p clients/tsconfig.json",
+    "typecheck": "npm run gen && npm run types && tsc --noEmit -p tsconfig.json && tsc --noEmit -p clients/tsconfig.json && tsc --noEmit -p themes/office3d/tsconfig.json",
     "deploy": "npm run build && npm run migrate:remote && wrangler deploy -c wrangler.jsonc && wrangler deploy -c wrangler.machine.jsonc",
     "export": "node scripts/export.ts"
   },
@@ -30,10 +30,12 @@
     "@openrouter/ai-sdk-provider": "^3.1.0",
     "ai": "^7.0.137",
     "hono": "^4.13.13",
+    "three": "0.186.1",
     "zod": "^4.6.5"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.4.0",
+    "@types/three": "0.186.0",
     "esbuild": "^0.28.2",
     "typescript": "^7.0.2",
     "vitest": "^4.1.11",

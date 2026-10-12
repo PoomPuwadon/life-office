@@ -7,6 +7,10 @@
 // Timers live in this object's storage, so a wait survives a restart. A message
 // that fails is tried again a few seconds later; every engine handler checks the
 // current state first, so running one twice does nothing the second time.
+//
+// Trimmed 13 Oct 2026 (plan §18, step f): an arrival wakes 0.3 s before it is
+// due (the engine already accepts an arrival that early), to make up for its own
+// database reads; and the registry is checked at most once a minute here.
 
 import { DurableObject } from 'cloudflare:workers';
 import type { Source } from './contract';
@@ -15,12 +19,16 @@ import { handleEngine } from './engine';
 import type { EngineMsg, Env } from './env';
 
 const MAX_TRIES = 10;
+/** How early an arrival is handled: the most `arrive` in engine.ts accepts. */
+export const ARRIVE_EARLY_MS = 300;
+const SYNC_CHECK_MS = 60_000;
 const pad = (n: number) => String(Math.max(0, Math.floor(n))).padStart(15, '0');
 
 interface Timer { msg: EngineMsg; tries: number }
 
 export class Engine extends DurableObject<Env> {
   private chain: Promise<void> = Promise.resolve();
+  private syncedAt = new Map<Source, number>();
 
   /** Handle a message now, after any already in hand. A failure is retried here, never thrown at the sender. */
   async send(msg: EngineMsg): Promise<void> {
@@ -29,6 +37,7 @@ export class Engine extends DurableObject<Env> {
 
   /** Handle a message at an exact moment. */
   async at(whenMs: number, msg: EngineMsg, tries = 0): Promise<void> {
+    if (msg.t === 'arrive') whenMs -= ARRIVE_EARLY_MS;
     await this.ctx.storage.put(`t:${pad(whenMs)}:${crypto.randomUUID()}`, { msg, tries } satisfies Timer);
     const cur = await this.ctx.storage.getAlarm();
     if (cur == null || cur > whenMs) await this.ctx.storage.setAlarm(Math.max(whenMs, Date.now()));
@@ -58,7 +67,13 @@ export class Engine extends DurableObject<Env> {
 
   /** One message at a time: each waits for the one before it. */
   private run(msg: EngineMsg): Promise<void> {
-    const p = this.chain.then(() => handleEngine(this.engineCtx(msg.source), msg));
+    const p = this.chain.then(() => {
+      // A deploy restarts this object, and every web request checks too, so once a minute is enough here.
+      const synced = Date.now() - (this.syncedAt.get(msg.source) ?? -Infinity) < SYNC_CHECK_MS;
+      return handleEngine(this.engineCtx(msg.source), msg, { synced }).then(() => {
+        if (!synced) this.syncedAt.set(msg.source, Date.now());
+      });
+    });
     this.chain = p.catch(() => {});
     return p;
   }
