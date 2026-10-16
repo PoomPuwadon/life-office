@@ -162,12 +162,12 @@ me.
   the installed app opens `/office/`, phone top bar, calls wait for the robot's
   delivery on screen; core change "Rests when idle" per agent (the chief stays
   at its desk; plan §18). Done check passed locally (live mode matches the plain
-  client; a throwaway unit appeared on the Annex and was removed). Not
-  deployed yet.
+  client; a throwaway unit appeared on the Annex and was removed). Deployed
+  17 Oct 2026.
 - Deployed 11 Oct 2026: `life-office.poom-t07.workers.dev` (Access) and
   `life-office-machine.poom-t07.workers.dev`. Deploy with `npm run deploy`.
   Waits use the Engine Durable Object's alarms (`core/src/engine-do.ts`);
-  trips ~1 s late (trim built 13 Oct, not yet deployed). 163 tests pass.
+  trip trim deployed 17 Oct. 163 tests pass.
 - Gotchas: run `wrangler d1 create` / `queues create` from a scratch folder
   (wrangler offers to rewrite `wrangler.jsonc`); secrets are set by me in my
   own terminal; models go on an agent's **Anthropic API** row, or its
@@ -175,6 +175,8 @@ me.
   are answered, so "undo" for an agent's setting change is a reply, not a
   button. Windows: long paths break local R2 state, so keep
   wrangler state under the project's `.wrangler/`.
+- Finance mail fixed 17 Oct (it ignored instructions and logged corrections
+  as duplicates; see `departments/finance/CLAUDE.md`).
 - Later: admin panel needs a visual pass; option to make slips wait for my PC.
 - GitHub: `PoomPuwadon/life-office`; push at milestones.
 - Undecided, do not build:
