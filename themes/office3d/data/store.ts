@@ -4,7 +4,7 @@
 // main.ts and never import this file.
 
 import { Api, EventStream, type LifeEvent, type Mode } from '../../../clients/shared/api';
-import type { ActivityQuery, ActivityStep, AgentDetail, Brief, Draft, MailItem, MemoryEntry, MemoryQuery, StreakSummary, TrayView, Widget, World } from '../model.ts';
+import type { ActivityQuery, ActivityStep, AgentDetail, Brief, Draft, UnitForm, MailItem, MemoryEntry, MemoryQuery, StreakSummary, TrayView, Widget, World } from '../model.ts';
 import { Clock } from './clock.ts';
 
 export type Change = { world?: boolean; streaks?: boolean; events?: LifeEvent[]; error?: unknown };
@@ -58,6 +58,16 @@ export class Store {
   }
 
   brief(): Promise<Brief> { return this.api.get<Brief>('/brief/today'); }
+
+  /** One unit's forms. */
+  async forms(unit: string): Promise<UnitForm[]> {
+    return (await this.api.get<{ forms: UnitForm[] }>('/forms')).forms.filter(f => f.unit === unit);
+  }
+
+  /** Fill in a unit's form: it saves at once (no carrier). */
+  submitForm(unit: string, form: string, values: Record<string, unknown>): Promise<{ record: string }> {
+    return this.api.post(`/forms/${encodeURIComponent(unit)}/${encodeURIComponent(form)}`, values);
+  }
 
   /* ---------- writes and reads for step (e) ---------- */
 

@@ -52,7 +52,7 @@ const txns = async (h: Harness) => (await all<{ id: string; day: string; data: s
   "SELECT id, day, data FROM records WHERE unit_id = 'finance' AND type = 'txn' AND deleted_at IS NULL ORDER BY occurred_at")).map(r => ({ id: r.id, day: r.day, ...JSON.parse(r.data) }));
 const myMail = (h: Harness, name: string) => all<{ id: string; subject: string; body: string; urgency: string; status: string; actions: string; push: string }>(h.ctx,
   "SELECT * FROM mail WHERE to_tray = 'hq:me' AND from_tray = 'unit:finance' AND name = ? ORDER BY created_at", name);
-const board = async (h: Harness) => (await import('../board')).board(baseCtx(h.ctx, 'finance')) as Promise<{ kind: string; title: string; value?: string; sub?: string; bars?: { label: string; value: number; max?: number }[] }[]>;
+const board = async (h: Harness) => (await import('../board')).board(baseCtx(h.ctx, 'finance')) as Promise<{ kind: string; title: string; value?: string; sub?: string; bars?: { label: string; value: number; max?: number }[]; items?: { text: string; sub?: string }[] }[]>;
 
 /** A mail body the fake provider answers with, as a model would (handlers/mail.ts). */
 const canned = (o: Record<string, unknown>) => JSON.stringify({ canned_mail: { transactions: [], changes: [], answer: 'Done.', ...o } });
@@ -86,6 +86,7 @@ describe('Finance: a slip becomes a transaction, shows in the evening batch and 
     let w = await board(h);
     expect(w.find(x => x.title === 'Spent this month')).toMatchObject({ value: '฿250', sub: 'of ฿1,500 (17%)' });
     expect(w.find(x => x.title === 'By category')!.bars).toContainEqual({ label: 'Uncategorised', value: 250, max: undefined });
+    expect(w.find(x => x.title === 'Waiting to be labelled')).toMatchObject({ kind: 'list', items: [{ text: '10 Oct · ฿250 · Somchai', sub: 'Suggested category: Food' }] });
 
     // 3. At 21:00 the evening batch lists it, pre-filled, with a routine push.
     await at(h, '21:00');
@@ -103,6 +104,7 @@ describe('Finance: a slip becomes a transaction, shows in the evening batch and 
     expect((await first<{ status: string }>(h.ctx, 'SELECT status FROM mail WHERE id = ?', batch.id))!.status).toBe('handled');
     w = await board(h);
     expect(w.find(x => x.title === 'By category')!.bars).toContainEqual({ label: 'Food', value: 250, max: 1000 });
+    expect(w.find(x => x.title === 'Waiting to be labelled')).toBeUndefined();
 
     // 5. A repeat to the same recipient arrives pre-filled from what I said, and 85% of Food sends a warning.
     await upload(h, reading({ recipient: 'สมชาย ใจดี', amount_text: '600.00', amount: 600, suggested_name: 'S.', suggested_category: 'Bills' }));

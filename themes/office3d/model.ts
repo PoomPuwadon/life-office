@@ -97,6 +97,8 @@ export type Widget =
   | { kind: 'line'; title: string; points: { x: string; y: number }[] }
   | { kind: 'list'; title: string; items: { text: string; sub?: string }[] }
   | { kind: 'note'; title: string; text: string };
+/** A unit's form (GET /forms), e.g. Finance's "Log spending"; `schema` is JSON Schema. */
+export type UnitForm = { unit: string; id: string; title: string; schema: unknown };
 /** GET /memory */
 export type MemoryEntry = {
   id: string; unit_id: string | null; kind: string; title: string; body: string;

@@ -342,14 +342,16 @@ async function render(): Promise<void> {
       if (!r || !w) return;
       const trayId = w.trays.find(t => t.place === o.place && t.id === `unit:${r.unit}`)?.id
         ?? w.trays.find(t => t.place === o.place && t.id !== 'hq:me')?.id ?? null;
-      const [tray, board] = await Promise.all([
+      const dept = r.unit && r.kind !== 'rest' ? r.unit : null;
+      const [tray, board, forms] = await Promise.all([
         trayId ? store.tray(trayId) : Promise.resolve(null),
-        r.unit && r.kind !== 'rest' ? store.board(r.unit).catch(() => null) : Promise.resolve(null),
+        dept ? store.board(dept).catch(() => null) : Promise.resolve(null),
+        dept ? store.forms(dept).catch(() => []) : Promise.resolve([]),
       ]);
       const placeOf = (a: World['agents'][number]) => ('place' in a.location ? a.location.place : a.location.trip.to);
       const people = (r.kind === 'rest' ? w.agents.filter(a => placeOf(a) === o.place) : w.agents.filter(a => a.home === o.place))
         .map(a => ({ name: a.name, state: a.state, attention: a.attention, here: placeOf(a) === o.place }));
-      if (seq === renderSeq) side.showRoom(r, people, tray, board, ctx);
+      if (seq === renderSeq) side.showRoom(r, people, tray, board, forms, ctx);
     } else if (o.kind === 'memory') {
       if (!o.entry) memRows = await store.memory(memQuery);
       if (seq !== renderSeq) return;
@@ -411,6 +413,10 @@ function openMail(id: string | null): void {
 }
 
 side.onMailOpen = id => openMail(id);
+side.onForm = async (unit, form, values) => {
+  await store.submitForm(unit, form, values);
+  toasts.show('Saved', '#3FB28F');
+};
 side.onCompose = d => { open = { kind: 'compose', draft: d }; void render(); };
 side.onAnswer = (id, a) => {
   store.answer(id, a).then(() => openMail(null)).catch(e => { problem = e instanceof Error ? e.message : String(e); refreshHud(); });
@@ -486,6 +492,8 @@ function refreshOpen(events: LifeEvent[]): void {
     : o.kind === 'activity' ? events.some(e => e.type === 'job.step') && !actQuery.unit && !actQuery.agent
     : o.kind === 'streaks' ? events.some(e => /^(streak|badge|level)\./.test(e.type))
     : true;
+  // Leave a form I am typing in alone; it refreshes after I save.
+  if (o.kind === 'room' && side.editing) return;
   // New steps go on top of the log.
   if (o.kind === 'activity' && relevant) actSteps = [];
   if (!relevant) return;

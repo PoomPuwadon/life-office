@@ -5,7 +5,7 @@
 // hands it plain data and listens for what I do.
 
 import { formFields, readFields } from '../../../clients/shared/schema-form';
-import type { ActivityQuery, ActivityStep, Agent, AgentDetail, Draft, JobView, MailItem, MemoryEntry, MemoryQuery, StreakSummary, Unit, Widget } from '../model.ts';
+import type { ActivityQuery, ActivityStep, Agent, AgentDetail, Draft, JobView, MailItem, MemoryEntry, MemoryQuery, StreakSummary, Unit, UnitForm, Widget } from '../model.ts';
 import { h } from './dom.ts';
 
 export type SideCtx = {
@@ -49,6 +49,10 @@ export class Side {
   /** The activity log: new filters, or older steps. */
   onActivityQuery: (q: ActivityQuery) => void = () => {};
   onActivityMore: () => void = () => {};
+  /** A unit's form was filled in; resolves when saved, rejects with the reason. */
+  onForm: (unit: string, form: string, values: Record<string, unknown>) => Promise<void> = async () => {};
+  /** True while a form in the panel has my typing in it, so refreshes leave it alone. */
+  editing = false;
   private body: HTMLElement;
 
   constructor() {
@@ -80,6 +84,7 @@ export class Side {
     this.el.className = `side side-${mode}`;
     this.el.style.transform = '';
     this.el.hidden = false;
+    this.editing = false;
     this.body.replaceChildren(...children);
   }
 
@@ -136,7 +141,7 @@ export class Side {
   /* ---------- a room ---------- */
 
   showRoom(r: { label: string; color: string; kind: string }, people: { name: string; state: string; attention: string; here: boolean }[],
-    tray: { incoming: MailItem[]; outgoing: MailItem[] } | null, board: Widget[] | null, ctx: SideCtx): void {
+    tray: { incoming: MailItem[]; outgoing: MailItem[] } | null, board: Widget[] | null, forms: UnitForm[], ctx: SideCtx): void {
     const now = ctx.now();
     const sections: Node[] = [this.head(r.color, r.label, r.kind === 'rest' ? 'Rest place' : 'Room')];
     sections.push(h('section', {}, h('h4', {}, r.kind === 'rest' ? 'On a break here' : 'Who works here'), h('ul', { class: 'side-list' },
@@ -149,8 +154,32 @@ export class Side {
         h('p', {}, h('b', { class: 'num' }, String(tray.incoming.length)), ' in · ', h('b', { class: 'num' }, String(tray.outgoing.length)), ' waiting to go'),
         h('ul', { class: 'side-list' }, ...tray.incoming.slice(0, 5).map(m => h('li', {}, m.subject, h('small', {}, ago(m.delivered_at, now)))))));
     }
+    for (const f of forms) sections.push(this.unitForm(f));
     if (board) sections.push(h('section', {}, h('h4', {}, 'Board'), widgets(board, r.color)));
     this.show('panel', ...sections);
+  }
+
+  /** A unit's form, e.g. Finance's "Log spending". It saves at once; the reason shows under it if it can't. */
+  private unitForm(f: UnitForm): HTMLElement {
+    const form = h('form', { class: 'side-form unit-form' }) as HTMLFormElement;
+    // The form builder escapes everything it writes.
+    form.innerHTML = formFields(f.schema as never, `form-${f.unit}-${f.id}`);
+    const btn = h('button', { class: 'side-action primary', type: 'submit' }, 'Save') as HTMLButtonElement;
+    const msg = h('p', { class: 'side-muted', role: 'status' });
+    form.append(btn, msg);
+    form.addEventListener('input', () => { this.editing = true; });
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      btn.disabled = true;
+      msg.textContent = 'Saving…';
+      this.onForm(f.unit, f.id, readFields(form)).then(() => {
+        form.reset();
+        this.editing = false;
+        msg.textContent = 'Saved.';
+      }).catch(err => { msg.textContent = err instanceof Error ? err.message : String(err); })
+        .finally(() => { btn.disabled = false; });
+    });
+    return h('section', {}, h('h4', {}, f.title), form);
   }
 
   /* ---------- memory ---------- */

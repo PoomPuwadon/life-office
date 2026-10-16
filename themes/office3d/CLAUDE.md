@@ -14,7 +14,7 @@ registers the service worker too. Pushes still open `/` (set by the core).
 
 | Folder | What it is | May import |
 |---|---|---|
-| `data/` | the data client: `GET /state`, `GET /streaks`, the event stream, the server clock; for panels and screens `GET /agents/:id`, `/trays/:id`, `/units/:id/board`, `/memory`, `/brief/today` | `clients/shared/api.ts`, `model.ts` |
+| `data/` | the data client: `GET /state`, `GET /streaks`, the event stream, the server clock; for panels and screens `GET /agents/:id`, `/trays/:id`, `/units/:id/board`, `/memory`, `/brief/today`, `/forms`; writes `POST /mail`, `/mail/:id/actions`, `/forms/:unit/:form` | `clients/shared/api.ts`, `model.ts` |
 | `layout/` | pure: manifest + places, units, trays, agents → floors, rooms, props, desks, tray spots; camera fit maths; routes (`walk.ts`), the lift (`lift.ts`), timed journeys (`journey.ts`), rest slots (`rest.ts`), quality levels and Auto's rule (`quality.ts`) | `model.ts` only |
 | `scene/` | three.js only. Gets the layout, the world, cues and the server clock; and what HQ shows; sends intents (`view`, `floor`, `place`, `agent`, `screen`, `counts`) | `layout/`, `three` |
 | `panels/` | DOM only: top bar, floor rail, minimap, view buttons, the side panel (`side.ts`), the activity ticker, toasts | `layout/`, `model.ts`, `clients/shared/schema-form.ts` |
@@ -327,6 +327,9 @@ built (mail in the robots' lockers, writing and answering mail, the activity
 ticker and log, streak moments, sound), approved 13 Oct. 13 Oct: step (f) built (reduced motion, quality, the app
 opens here, phone top bar on its own row, calls wait for the robot's delivery),
 done check passed locally; approved 13 Oct, phase 6 done.
+17 Oct: a room's panel shows its unit's forms (Finance's Log spending) above
+its board, drawn by the shared form builder; saving posts the form at once and
+the panel does not refresh while I am typing in one (`side.editing`).
 Left for later: the demo's mail and problems pile up; on a phone the floor
 fills only a band; the Annex floor is far bigger than its rooms; push taps open
 `/`.

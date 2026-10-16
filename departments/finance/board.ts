@@ -1,9 +1,9 @@
 // Finance's screen as neutral widgets: this month against its limits, by
 // category, day and week, month against month, top recipients, and what is
-// left to label.
+// left to label (the count, then the transactions themselves).
 
 import type { BoardDef, Widget } from '@life/core';
-import { allTxns, monthFigures, spentIn, topRecipients, txnOf, UNCATEGORISED } from './lib/books';
+import { allTxns, label, monthFigures, spentIn, topRecipients, txnOf, UNCATEGORISED } from './lib/books';
 import { addMonths, baht, monthName, shortDay } from './lib/parse';
 
 const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86400_000).toISOString().slice(0, 10);
@@ -53,5 +53,12 @@ export const board: BoardDef = async ctx => {
   const open = (await allTxns(ctx)).filter(r => !txnOf(r).labelled);
   const review = open.filter(r => txnOf(r).needs_review).length;
   w.push({ kind: 'number', title: 'To label', value: String(open.length), sub: review ? `${review} with an amount or date to check` : 'name and category, in the evening batch' });
+  if (open.length) {
+    open.sort((a, b) => a.occurred_at - b.occurred_at);
+    w.push({ kind: 'list', title: 'Waiting to be labelled', items: open.map(r => {
+      const t = txnOf(r);
+      return { text: `${shortDay(r.day)} · ${baht(t.amount)} · ${label(t)}`, sub: t.needs_review ? `Check: ${t.review_reason}` : t.suggested_category ? `Suggested category: ${t.suggested_category}` : 'No category suggested' };
+    }) });
+  }
   return w;
 };
