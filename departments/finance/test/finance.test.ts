@@ -54,6 +54,13 @@ const myMail = (h: Harness, name: string) => all<{ id: string; subject: string; 
   "SELECT * FROM mail WHERE to_tray = 'hq:me' AND from_tray = 'unit:finance' AND name = ? ORDER BY created_at", name);
 const board = async (h: Harness) => (await import('../board')).board(baseCtx(h.ctx, 'finance')) as Promise<{ kind: string; title: string; value?: string; sub?: string; bars?: { label: string; value: number; max?: number }[] }[]>;
 
+/** A mail body the fake provider answers with, as a model would (handlers/mail.ts). */
+const canned = (o: Record<string, unknown>) => JSON.stringify({ canned_mail: { transactions: [], changes: [], answer: 'Done.', ...o } });
+const mtx = (amount: number, date_text: string | null, recipient = 'Grab') => ({
+  amount_text: String(amount), amount, amount_clear: true, recipient, date_text, ref: null, memo: null, suggested_name: recipient, suggested_category: null,
+});
+const change = (id: string, o: Record<string, unknown>) => ({ id, remove: false, amount: null, date: null, name: null, category: null, ...o });
+
 /** Moves the clock to a Bangkok time today and runs the minute tick (schedules), then the queues. */
 async function at(h: Harness, hhmm: string): Promise<void> {
   h.t = Date.parse(`2026-10-12T${hhmm}:00+07:00`);
@@ -227,6 +234,44 @@ describe('Finance: mail, month close, brief and streaks', () => {
     expect(t).toMatchObject({ amount: 120, recipient_raw: 'Cafe Amazon', input: 'mail', labelled: false });
     const [reply] = await myMail(h, 'mail_reply');
     expect(reply.body).toContain('฿120 to Cafe Amazon');
+  });
+
+  it('logs dates written without a year on the right days', async () => {
+    const h = await setup();
+    await createMail(h.ctx, { fromTray: 'hq:me', toTray: 'unit:finance', kind: 'message', subject: 'Add these',
+      body: canned({ transactions: [mtx(89, '6 oct'), mtx(225, '9 oct'), mtx(160, '11 oct')] }) });
+    await h.run(5 * 60_000);
+    expect((await txns(h)).map(t => [t.day, t.amount])).toEqual([['2026-10-06', 89], ['2026-10-09', 225], ['2026-10-11', 160]]);
+    const [reply] = await myMail(h, 'mail_reply');
+    expect(reply.body).toContain('฿89 to Grab on 6 Oct');
+  });
+
+  it('corrects logged payments when I reply, instead of logging them again', async () => {
+    const h = await setup();
+    const first = await createMail(h.ctx, { fromTray: 'hq:me', toTray: 'unit:finance', kind: 'message', subject: 'Add these',
+      body: canned({ transactions: [mtx(89, '12 oct 08:00'), mtx(225, '12 oct 08:01'), mtx(160, '12 oct 08:02')] }) });
+    await h.run(5 * 60_000);
+    await createMail(h.ctx, { fromTray: 'hq:me', toTray: 'unit:finance', kind: 'message', subject: 'Re: Add these', thread: first, replyTo: first,
+      body: canned({ changes: [change('p1', { date: '2026-10-06' }), change('p2', { date: '2026-10-09' }), change('p3', { date: '2026-10-11' })], answer: 'Sorry, moved them to your dates.' }) });
+    await h.run(5 * 60_000);
+    expect((await txns(h)).map(t => [t.day, t.amount])).toEqual([['2026-10-06', 89], ['2026-10-09', 225], ['2026-10-11', 160]]);
+    const replies = await myMail(h, 'mail_reply');
+    expect(replies[1].subject).toBe('Re: Add these');
+    expect(replies[1].body).toContain('Sorry, moved them to your dates.');
+    expect(replies[1].body).toContain('฿89 Grab on 12 Oct: day 12 Oct → 6 Oct');
+  });
+
+  it('removes a batch line when I reply to the batch to ignore it', async () => {
+    const h = await setup();
+    await upload(h, reading({ amount_text: '0.10', amount: 0.1, ref: 'R-TEST-1', date_text: '12 ต.ค. 69 09:00 น.' }));
+    await upload(h, reading({ ref: 'R-TEST-2' }));
+    const batch = await createBatch(h);
+    await createMail(h.ctx, { fromTray: 'hq:me', toTray: 'unit:finance', kind: 'message', subject: 'Re: To label', thread: batch.id, replyTo: batch.id,
+      body: canned({ changes: [change('p2', { remove: true })], answer: 'Removed the 0.10 baht one; the rest stay in your list.' }) });
+    await h.run(5 * 60_000);
+    expect((await txns(h)).map(t => t.amount)).toEqual([250]);
+    const [reply] = await myMail(h, 'mail_reply');
+    expect(reply.body).toContain('Removed ฿0.10');
   });
 
   it('closes last month into memory with that month’s own limits and actuals', async () => {

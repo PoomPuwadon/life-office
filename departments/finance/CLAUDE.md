@@ -25,8 +25,15 @@ brief line) make no model calls.
    job keyed by the file's SHA-256 (the same image is never read twice).
 2. **The `spend` form** (`forms.ts`): amount, category, note, date. Saved
    already labelled.
-3. **Mail** (`handlers/mail.ts`, `handle_mail`): free text or receipt photos,
-   parsed into transactions, with a short reply.
+3. **Mail** (`handlers/mail.ts`, `handle_mail`): free text, receipt photos or
+   instructions. The model sees today's date, the earlier mail in the thread
+   and the payments of the last 45 days (plus any the thread is about: an
+   evening batch's lines, or ones logged from it) as `p1`, `p2`, … It answers
+   with new payments, changes to logged ones (remove, amount, day, name,
+   category; a new day keeps the time of day, via `occurred_at` in the update)
+   and a short reply; the reply lists what was logged and what changed. A date
+   with no year takes the latest year not in the future; a date that can't be
+   read is flagged, and no date at all means the mail's day.
 
 ## Records (generic records table, no schema.sql)
 
@@ -116,6 +123,11 @@ Decided 10 Oct 2026: queue `lo-uploads`; slips are copied into the files bucket
 for the current month only (late slips still count on the board and in
 streaks; the month-close summary stays as written).
 
+Decided 17 Oct 2026: mail can change or remove logged payments, so a reply
+like "ignore the 0.1 baht one" or "you got the dates wrong" corrects them
+instead of logging them again (before this, the handler only looked for new
+spending and logged corrections as duplicates).
+
 Open: the reading prompt is tuned on canned output only. Tune it on the
 sample slips (phase 2, with a real model, after asking about cost).
 
@@ -124,7 +136,9 @@ sample slips (phase 2, with a real model, after asking about cost).
 `npm test` runs `departments/finance/test/` with the fake provider. A test
 slip is a JSON file `{"canned_slip": {...}}` holding the model's answer
 (`lib/reading.ts` `cannedReading`); any real image read by the fake provider
-gets a reading marked "FAKE PROVIDER" and is flagged for review.
+gets a reading marked "FAKE PROVIDER" and is flagged for review. A test mail
+whose body is `{"canned_mail": {...}}` gets that answer from the mail handler
+(`handlers/mail.ts` `fakeParse`).
 
 Locally (`npm run dev`, with `FAKE_PROVIDER=1`): put a slip in the local
 bucket with

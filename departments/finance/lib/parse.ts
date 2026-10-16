@@ -54,7 +54,7 @@ export interface SlipDate { at: number; hasTime: boolean }
 
 /**
  * Reads a date (and time) as printed on a slip or receipt, e.g.
- * "10 ต.ค. 69 14:32 น.", "10/10/2569 14:32", "2026-10-10", "10 Oct 2026".
+ * "10 ต.ค. 69 14:32 น.", "10/10/2569 14:32", "2026-10-10", "10 Oct 2026", "6 oct".
  * `near` (epoch ms, usually the upload time) settles two-digit years.
  * Returns a Bangkok instant, or null if no real date is there.
  */
@@ -69,7 +69,14 @@ export function parseSlipDate(text: string | null | undefined, near: number): Sl
   else if ((m = rest.match(/(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/))) [d, mo, y] = [+m[1], +m[2], +m[3]];
   else if ((m = rest.match(/(\d{1,2})\s*([\p{L}\p{M}.]+)\s*(\d{2,4})/u)) && monthFromName(m[2])) [d, mo, y] = [+m[1], monthFromName(m[2]), +m[3]];
   else if ((m = rest.match(/([A-Za-z]{3,})\.?\s+(\d{1,2}),?\s+(\d{4})/)) && monthFromName(m[1])) [mo, d, y] = [monthFromName(m[1]), +m[2], +m[3]];
-  if (y == null || mo == null || d == null || mo < 1 || mo > 12) return null;
+  // No year ("6 oct", "Oct 6", "6 ต.ค."): the latest one that is not in the future.
+  else if ((m = rest.match(/(\d{1,2})\s*([\p{L}\p{M}.]+)/u)) && monthFromName(m[2])) [d, mo] = [+m[1], monthFromName(m[2])];
+  else if ((m = rest.match(/([A-Za-z]{3,})\.?\s+(\d{1,2})\b/)) && monthFromName(m[1])) [mo, d] = [monthFromName(m[1]), +m[2]];
+  if (mo == null || d == null || mo < 1 || mo > 12) return null;
+  if (y == null) {
+    const thisYear = +bkkDay(near).slice(0, 4);
+    y = bkk(thisYear, mo, d, 0, 0) <= near + 2 * 86400_000 ? thisYear : thisYear - 1;
+  }
   const year = resolveYear(y, mo, d, near);
   if (year == null || d < 1 || d > daysIn(year, mo)) return null;
   const h = tm ? +tm[1] : 12, mi = tm ? +tm[2] : 0;

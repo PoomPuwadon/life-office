@@ -50,6 +50,7 @@ export async function toTxn(ctx: BaseCtx, r: SlipReading, near: number, input: T
   else if (fromText != null && r.amount != null && Math.abs(fromText - r.amount) > 0.005) reasons.push(`the amount reads as ${baht(fromText)} or ${baht(r.amount)}`);
   const date = parseSlipDate(r.date_text, near);
   if (!date && input === 'slip') reasons.push('no date could be read, so the upload time is used');
+  else if (!date && r.date_text) reasons.push(`the date "${r.date_text}" could not be read, so the mail's date is used`);
   const payee = await findPayee(ctx, r.recipient);
   const cats = await categories(ctx);
   const suggestedCat = r.suggested_category && cats.find(c => c.toLowerCase() === r.suggested_category!.toLowerCase());

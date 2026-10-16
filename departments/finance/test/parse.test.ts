@@ -22,6 +22,13 @@ describe('dates as printed on slips', () => {
     expect(parseSlipDate('10 Oct 2026', NEAR)!.hasTime).toBe(false);
   });
 
+  it('gives a date with no year the latest year that is not in the future', () => {
+    expect(bkkIso(parseSlipDate('6 oct', NEAR)!.at)).toBe('2026-10-06T12:00');
+    expect(bkkIso(parseSlipDate('Oct 9', NEAR)!.at)).toBe('2026-10-09T12:00');
+    expect(bkkIso(parseSlipDate('6 ต.ค. 14:00', NEAR)!.at)).toBe('2026-10-06T14:00');
+    expect(bkkIso(parseSlipDate('20 oct', NEAR)!.at)).toBe('2025-10-20T12:00');
+  });
+
   it('turns the 23:30 Bangkok time of a slip into the right instant (still that Bangkok day)', () => {
     expect(new Date(parseSlipDate('31 ต.ค. 69 23:30', NEAR)!.at).toISOString()).toBe('2026-10-31T16:30:00.000Z');
   });
